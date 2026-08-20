@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SAE — Simulador de Honorarios Contables · Zona Este Mendoza 2026 v7</title>
+<title>SAE — Simulador de Honorarios Contables · Zona Este Mendoza 2026 v14</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -117,8 +117,9 @@ tr:nth-child(even) td{background:var(--surface-1)}
     <div class="hdr-sub">Zona Este · Mendoza · Ley 27.799 · Enfoque de Asesoría de Valor y Responsabilidad Profesional</div>
   </div>
   <div class="hdr-ups">
-    <div class="hdr-ups-lbl">Valor UPS vigente</div>
+    <div class="hdr-ups-lbl">UPS · unidad interna del estudio</div>
     <div class="hdr-ups-val" id="hdr-ups">$40.000</div>
+    <div style="font-size:9px;opacity:.75;text-align:right">se actualiza por UVA desde 01/01/2027</div>
   </div>
 </div>
 
@@ -176,6 +177,7 @@ tr:nth-child(even) td{background:var(--surface-1)}
         <div style="font-size:11px;color:var(--brand-accent);font-weight:700;letter-spacing:0.05em">✅ HONORARIO SUGERIDO SAE (CON PRIMA DE RIESGO Y RESPONSABILIDAD MATRICULAR)</div>
         <div style="font-size:36px;font-weight:800;color:var(--brand-accent);margin:4px 0" id="hon-sae-val">$0</div>
         <div style="font-size:12px;color:var(--brand-accent);font-weight:500" id="hon-sae-det"></div>
+        <div style="font-size:10px;color:var(--brand-accent);opacity:.75;margin-top:2px">Honorario sugerido sin IVA · valores de referencia ajustables</div>
       </div>
       <div style="background:rgba(30,113,69,0.1);padding:10px 14px;border-radius:8px;border:1px solid var(--brand-accent);text-align:right">
         <div style="font-size:10px;color:var(--brand-accent);font-weight:700">RESPONSABILIDAD SOLIDARIA Y MATRÍCULA</div>
@@ -416,7 +418,7 @@ tr:nth-child(even) td{background:var(--surface-1)}
 <div class="card">
   <div class="sec-hdr" style="background:var(--brand-dark)">Comparativa SAE vs. Mínimos Éticos CPCE Mendoza</div>
   <div style="font-size:12px;color:var(--text-secondary);margin-bottom:12px;line-height:1.4">
-    Los honorarios institucionales del CPCE Mendoza constituyen el <strong>piso mínimo de la profesión</strong> (100%). El modelo SAE incorpora adicionalmente la prima por volumen, riesgo fiscal y nivel de urgencia.
+    Los honorarios institucionales del CPCE Mendoza constituyen el <strong>piso mínimo de la profesión</strong> (100%). El modelo SAE incorpora adicionalmente la prima por volumen, riesgo fiscal y nivel de urgencia. Valores de referencia: <strong>Anexo I — agosto 2026</strong>.
   </div>
   <div style="overflow-x:auto">
   <table id="cmp-table">
@@ -428,6 +430,12 @@ tr:nth-child(even) td{background:var(--surface-1)}
     </tr></thead>
     <tbody id="cmp-body"></tbody>
   </table>
+  </div>
+  <div style="margin-top:12px;font-size:11px;color:var(--text-secondary);background:var(--surface-1);padding:10px;border-radius:6px;border:1px solid var(--border)">
+    <strong>Notas de comparación:</strong><br>
+    · <em>Liquidación de sueldos</em>: se compara contra la escala del CPCE para 5 empleados (3 a tarifa plena + 2 adicionales → $130.000 baja / $217.350 media / $299.700 alta).<br>
+    · <em>Balance + DDJJ</em>: se compara contra la suma de los mínimos de Balance + Ganancias PJ + Bienes Personales ($1.498.200, baja).<br>
+    · Las columnas "SAE Riesgo Medio / Alto" usan los multiplicadores reales del simulador (×1,2 y ×1,5).
   </div>
   <div style="margin-top:12px;font-size:11px;color:var(--text-secondary);background:var(--surface-1);padding:10px;border-radius:6px;border:1px solid var(--border)">
     <strong>Criterio del Semáforo Institucional:</strong><br>
@@ -464,6 +472,7 @@ tr:nth-child(even) td{background:var(--surface-1)}
         <span class="lbl">Art. 38 — Persona Humana ($)</span><input type="number" id="a-m1" style="margin-bottom:8px"/>
         <span class="lbl">Art. 38 — Sociedad / Jurídica ($)</span><input type="number" id="a-m2" style="margin-bottom:8px"/>
         <span class="lbl">Art. 38 — DDJJ Informativa ($)</span><input type="number" id="a-m3" style="margin-bottom:8px"/>
+        <span class="lbl">Art. 38 — DDJJ Informativa Persona Jurídica ($)</span><input type="number" id="a-m6" style="margin-bottom:8px"/>
         <span class="lbl">Art. 39 — Deberes Formales ($)</span><input type="number" id="a-m4" style="margin-bottom:8px"/>
         <span class="lbl">Art. 39 — Requerimientos Formales ($)</span><input type="number" id="a-m5"/>
       </div>
@@ -513,11 +522,11 @@ const SVCS=[
   {n:"Balance Mediana Empresa", c:"Certificaciones", u:26.00},
   {n:"Balance Pyme + IG + IBPAP", c:"Anuales", u:40.00},
   {n:"Balance Pyme + IG + IBPAP Mensual", c:"Anuales", u:3.33},
-  {n:"Ganancias Persona Humana", c:"Anuales", u:12.00},
+  {n:"Ganancias Persona Humana", c:"Anuales", u:14.10},
   {n:"Ganancias PH seguimiento Mensual", c:"Anuales", u:1.00},
   {n:"Ganancias PH Anticipos / Seguimiento", c:"Anuales", u:1.00},
   {n:"Bienes Personales", c:"Anuales", u:14.00},
-  {n:"Ganancias Persona Jurídica", c:"Anuales", u:16.00},
+  {n:"Ganancias Persona Jurídica", c:"Anuales", u:20.30},
   {n:"Defensa Fiscalización AFIP/ATM", c:"Contingencias", u:8.00},
   {n:"Plan de Pagos / Moratoria / Acompañamiento", c:"Contingencias", u:3.00},
   {n:"Constitución E-SAS / Estructura", c:"Societario", u:20.00},
@@ -525,18 +534,20 @@ const SVCS=[
 ];
 
 const CPCE=[
-  {n:"Monotributo mensual", u:0.86, b:27700, m:44350, a:55400},
-  {n:"IVA + IIBB Local", u:5.00, b:121850, m:132950, a:144000},
-  {n:"Conv. Multilateral", u:7.14, b:144000, m:166200, a:188350},
-  {n:"Liquidación sueldos", u:3.00, b:33250, m:55400, a:77550},
-  {n:"Ganancias PH (anual)", u:12.00, b:498500, m:576000, a:697850},
-  {n:"Bienes Personales (anual)", u:14.00, b:276950, m:321250, a:387700},
-  {n:"Ganancias PJ (anual)", u:16.00, b:720000, m:830800, a:1008000},
-  {n:"Balance + DDJJ (anual)", u:40.00, b:332350, m:null, a:null},
-  {n:"Certificación ingresos", u:4.00, b:66500, m:null, a:null},
-  {n:"Manifestación de bienes", u:10.00, b:332350, m:null, a:null},
-  {n:"Hora profesional (Uso Interno)", u:1.00, b:38800, m:55400, a:72000},
-  {n:"Plan de pagos / Moratoria", u:3.00, b:94200, m:121850, a:144000},
+  // Valores actualizados al Anexo I del CPCE Mendoza — agosto 2026
+  // b = mínimo (complejidad baja) | m = media | a = alta, en $
+  {n:"Monotributo mensual",            u:0.86, b:31250,  m:49950,  a:62450},
+  {n:"IVA + IIBB Local",               u:5.00, b:137350, m:149850, a:162300},
+  {n:"Conv. Multilateral",             u:7.14, b:162300, m:187300, a:212250},
+  {n:"Liquidación sueldos (≤5 empl.)", u:3.00, b:130000, m:217350, a:299700},
+  {n:"Ganancias PH (anual)",           u:14.10,b:561850, m:649200, a:786550},
+  {n:"Bienes Personales (anual)",      u:14.00,b:312150, m:362100, a:437000},
+  {n:"Ganancias PJ (anual)",           u:20.30,b:811500, m:936350, a:1136100},
+  {n:"Balance + DDJJ (anual)",         u:40.00,b:1498200,m:null,   a:null},
+  {n:"Certificación ingresos",         u:4.00, b:74950,  m:null,   a:null},
+  {n:"Manifestación de bienes",        u:10.00,b:374550, m:null,   a:null},
+  {n:"Hora profesional (Uso Interno)", u:1.00, b:43700,  m:62450,  a:81150},
+  {n:"Plan de pagos / Moratoria",      u:3.00, b:106150, m:137350, a:162300},
 ];
 
 const CATS=[...new Set(SVCS.map(s=>s.c))];
@@ -570,7 +581,7 @@ const COEF_DESCS={
   }
 };
 
-let CFG={ups:40000,fines:{m1:220000,m2:440000,m3:5000000,m4:150000,m5:500000}};
+let CFG={ups:40000,fines:{m1:220000,m2:440000,m3:5000000,m6:10000000,m4:150000,m5:500000}};
 let selVol='Chico', selComp='Estándar', selRiesg='Medio', selUrg='Normal';
 
 const $ = id => document.getElementById(id);
@@ -632,6 +643,7 @@ function updateCoefLabels() {
 
   const t=COEF.vol[selVol]*COEF.comp[selComp]*COEF.riesg[selRiesg]*COEF.urg[selUrg];
   $('coef-note').textContent=`Multiplicador Global de Riesgo y Complejidad: ${COEF.vol[selVol].toFixed(2)} (Volumen) × ${COEF.comp[selComp].toFixed(2)} (Complejidad) × ${COEF.riesg[selRiesg].toFixed(2)} (Riesgo) × ${COEF.urg[selUrg].toFixed(2)} (Urgencia) = ${t.toFixed(2)}x`;
+  if(t>=2.5){ $('coef-note').textContent+=' ⚠️ Multiplicador ≥ 2,5x: validar y negociar con el cliente.'; }
 }
 
 // ── Sincronizar datos con Presupuesto ─────────────────────
@@ -671,6 +683,7 @@ function buildMultaRows() {
     ['m1','Art. 38 — Omisión DDJJ Persona Humana (Mínimo)','var(--brand-danger)'],
     ['m2','Art. 38 — Omisión DDJJ Sociedad / Persona Jurídica','var(--brand-danger)'],
     ['m3','Art. 38 — Omisión DDJJ Informativa (Régimen de Información)','#7B0000'],
+    ['m6','Art. 38 — Omisión DDJJ Informativa Persona Jurídica','#7B0000'],
     ['m4','Art. 39 — Incumplimiento Deberes Formales (Sanciones Mínimas)','var(--brand-warning)'],
     ['m5','Art. 39 — Incumplimiento de Requerimiento Informativo','var(--brand-warning)'],
   ];
@@ -779,7 +792,7 @@ function drawBarrasSim(act, base, sae) {
 
 // ── Multas calc ────────────────────────────────────────────
 function calcMultas() {
-  const keys=['m1','m2','m3','m4','m5'];
+  const keys=Object.keys(CFG.fines);
   let total=0;
   keys.forEach(k=>{
     const qty=parseInt($(`dj-${k}`).value)||0;
@@ -935,7 +948,7 @@ function buildCmpTable() {
   const tbody=$('cmp-body');
   tbody.innerHTML='';
   CPCE.forEach((row)=>{
-    const saeLow=row.u*CFG.ups, saeMed=saeLow*1.4, saeHigh=saeLow*1.9;
+    const saeLow=row.u*CFG.ups, saeMed=saeLow*COEF.riesg.Medio, saeHigh=saeLow*COEF.riesg.Crítico;
     const ratio=row.b>0?saeMed/row.b:null;
     
     const diag=!ratio?'—':ratio<1.0
@@ -964,7 +977,7 @@ function tryLogin(){
     $('admin-panel').classList.remove('hidden');
     $('a-ups').value=CFG.ups;
     $('a-m1').value=CFG.fines.m1; $('a-m2').value=CFG.fines.m2;
-    $('a-m3').value=CFG.fines.m3; $('a-m4').value=CFG.fines.m4;
+    $('a-m3').value=CFG.fines.m3; $('a-m6').value=CFG.fines.m6; $('a-m4').value=CFG.fines.m4;
     $('a-m5').value=CFG.fines.m5;
   } else {
     $('pwd-err').classList.remove('hidden');
@@ -976,10 +989,11 @@ function adminSave(){
   CFG.fines.m1=parseFloat($('a-m1').value)||220000;
   CFG.fines.m2=parseFloat($('a-m2').value)||440000;
   CFG.fines.m3=parseFloat($('a-m3').value)||5000000;
+  CFG.fines.m6=parseFloat($('a-m6').value)||10000000;
   CFG.fines.m4=parseFloat($('a-m4').value)||150000;
   CFG.fines.m5=parseFloat($('a-m5').value)||500000;
   $('hdr-ups').textContent=pesos(CFG.ups);
-  ['m1','m2','m3','m4','m5'].forEach((k,i)=>{ const el=$(`base-m${i+1}`); if(el) el.textContent=pesos(CFG.fines[k])+' c/u'; });
+  Object.keys(CFG.fines).forEach(k=>{ const el=$(`base-${k}`); if(el) el.textContent=pesos(CFG.fines[k])+' c/u'; });
   buildCmpTable();
   try { localStorage.setItem('sae_cfg', JSON.stringify(CFG)); } catch(e){}
   const ok=$('save-ok'); ok.classList.remove('hidden'); setTimeout(()=>ok.classList.add('hidden'),2500);
@@ -1006,7 +1020,11 @@ function adminLogout(){
 function loadConfig(){
   try {
     const s=localStorage.getItem('sae_cfg');
-    if(s){ const c=JSON.parse(s); CFG=c; $('hdr-ups').textContent=pesos(CFG.ups); }
+    if(s){ const c=JSON.parse(s);
+      CFG.ups=c.ups||40000;
+      CFG.fines=Object.assign({m1:220000,m2:440000,m3:5000000,m6:10000000,m4:150000,m5:500000}, c.fines||{});
+      $('hdr-ups').textContent=pesos(CFG.ups);
+    }
   } catch(e){}
 }
 
