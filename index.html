@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SAE — Simulador de Honorarios Contables · Zona Este Mendoza 2026 v14</title>
+<title>SAE — Simulador de Honorarios Contables · Zona Este Mendoza 2026 v16</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -149,6 +149,8 @@ tr:nth-child(even) td{background:var(--surface-1)}
     <div>
       <div class="lbl">A. Volumen de Operaciones <span id="coef-vol-lbl" style="color:var(--text-muted)">(×1.0)</span></div>
       <div class="btn-grp" id="grp-vol"></div>
+      <input type="number" id="vol-fact" placeholder="Facturación mensual estimada ($)" oninput="sugerirVolumen()" style="width:100%;margin-top:8px;padding:8px;border:1px solid var(--border);border-radius:6px;font-size:13px;box-sizing:border-box"/>
+      <div id="vol-sug" style="font-size:11px;color:var(--brand-accent);font-weight:600;margin-top:4px"></div>
       <div class="crit-desc" id="desc-vol"></div>
     </div>
     <div>
@@ -303,6 +305,35 @@ tr:nth-child(even) td{background:var(--surface-1)}
       <div class="pres-sig-line">Estudio Profesional</div>
       <div class="pres-sig-line">Conformidad del Cliente</div>
     </div>
+
+<!-- INICIO: BLOQUE DE CRITERIOS INSTITUCIONALES Y PARAMETRIZACIÓN OBJETIVA -->
+<section id="criterios-zona-este" style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 8px; padding: 20px; margin: 20px 0; font-family: system-ui, -apple-system, sans-serif;">
+  
+  <header style="border-bottom: 2px solid #0d6efd; padding-bottom: 10px; margin-bottom: 15px;">
+    <h3 style="color: #0d6efd; margin: 0; font-size: 1.25rem;">Protocolo Unificado de Cotización — Zona Este Mendoza</h3>
+    <p style="margin: 5px 0 0 0; color: #6c757d; font-size: 0.875rem;">Criterios estandarizados de valuación, gestión de riesgo e indexación matricular (Ley 11.683 / Ley 27.799)</p>
+  </header>
+
+  <!-- Matriz de Parametrización Objetiva (se genera dinámicamente desde COEF: no puede desincronizarse del simulador) -->
+  <div id="proto-vol-cards" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 15px; margin-bottom: 20px;"></div>
+
+  <!-- Cláusulas Contractuales Generales para Incorporar al Presupuesto -->
+  <div style="background-color: #ffffff; padding: 15px; border-radius: 6px; border: 1px solid #e9ecef;">
+    <h4 style="margin: 0 0 10px 0; color: #343a40; font-size: 0.95rem;">Pautas Generales de Contratación y Cobertura Matricular:</h4>
+    <ul style="margin: 0; padding-left: 20px; color: #495057; font-size: 0.85rem; line-height: 1.5;">
+      <li><strong>Delimitación del Servicio Recurrente:</strong> El abono mensual cubre exclusivamente la liquidación periódica y asesoramiento ordinario. Planes de pago, inspecciones, moratorias, requerimientos o certificaciones se cotizan individualmente en unidades UPS adicionales.</li>
+      <li><strong>Indexación Tarifaria:</strong> Los valores expresados se actualizan automáticamente según la variación de la Unidad Periódica de Servicios (UPS) vinculada a la pauta inflacionaria y escalas de honorarios de referencia.</li>
+      <li><strong>Validez y Respaldo Institucional:</strong> El cálculo de honorarios aplica la prima por responsabilidad patrimonial y riesgo fiscal profesional, estructurado en base a las recomendaciones del CPCE Mendoza.</li>
+    </ul>
+  </div>
+
+  <!-- Footer Institucional de Presupuesto (Vista PDF/Exportable) -->
+  <footer style="margin-top: 15px; padding-top: 10px; border-top: 1px dashed #ced4da; font-size: 0.75rem; color: #6c757d; text-align: center;">
+    El presente presupuesto ha sido emitido bajo la metodología del Simulador de Honorarios y Gestión de Riesgo (SAE Zona Este), alineado con las normativas ético-profesionales del CPCE Mendoza y los esquemas de sanción de la Ley 11.683 (t.o. por Ley 27.799).
+  </footer>
+
+</section>
+<!-- FIN: BLOQUE DE CRITERIOS INSTITUCIONALES Y PARAMETRIZACIÓN OBJETIVA -->
   </div>
 </div>
 
@@ -435,6 +466,7 @@ tr:nth-child(even) td{background:var(--surface-1)}
     <strong>Notas de comparación:</strong><br>
     · <em>Liquidación de sueldos</em>: se compara contra la escala del CPCE para 5 empleados (3 a tarifa plena + 2 adicionales → $130.000 baja / $217.350 media / $299.700 alta).<br>
     · <em>Balance + DDJJ</em>: se compara contra la suma de los mínimos de Balance + Ganancias PJ + Bienes Personales ($1.498.200, baja).<br>
+    · <em>IIBB Convenio Multilateral</em>: el SAE separa IVA (ítem "IVA solo") de la CM. El CPCE solo publica el integrado "IVA y CM" ($162.300), por eso se usa como referencia. <strong>Pendiente de recalibrar valores.</strong><br>
     · Las columnas "SAE Riesgo Medio / Alto" usan los multiplicadores reales del simulador (×1,2 y ×1,5).
   </div>
   <div style="margin-top:12px;font-size:11px;color:var(--text-secondary);background:var(--surface-1);padding:10px;border-radius:6px;border:1px solid var(--border)">
@@ -466,6 +498,8 @@ tr:nth-child(even) td{background:var(--surface-1)}
         <div style="font-weight:600;font-size:14px;margin-bottom:10px">Unidad Periódica de Servicios (UPS)</div>
         <span class="lbl">Valor UPS Vigente ($)</span>
         <input type="number" id="a-ups" style="width:200px"/>
+        <span class="lbl">SMVM referencia ($)</span>
+        <input type="number" id="a-smvm" style="width:200px"/>
       </div>
       <div>
         <div style="font-weight:600;font-size:14px;margin-bottom:10px">Multas Ley 11.683 (Referencia de Exposición)</div>
@@ -500,12 +534,15 @@ const SVCS=[
   {n:"Evaluación de Constitución de Empresa", c:"Consultas", u:3.00},
   {n:"Monotributo Servicios (Gestión Integral)", c:"Mensual", u:0.86},
   {n:"Monotributo Comercio (Gestión Integral)", c:"Mensual", u:1.14},
+  {n:"Monotributo — DDJJ IIBB (solo)", c:"Mensual", u:0.80},
+  {n:"Monotributo — DDJJ IIBB CM (2 juris.)", c:"Mensual", u:2.00},
   {n:"IVA + IIBB Local Básico", c:"Mensual", u:5.00},
+  {n:"IVA solo (DDJJ Mensual)", c:"Mensual", u:3.00},
   {n:"IVA + IIBB + 1 a 3 Empleados", c:"Mensual", u:7.00},
   {n:"Mayor Volumen Documental / Pyme", c:"Mensual", u:4.00},
-  {n:"Conv. Multilateral ≤2 juris.", c:"Mensual", u:7.14},
-  {n:"Conv. Multilateral 3-5 juris.", c:"Mensual", u:8.57},
-  {n:"Conv. Multilateral Complejo", c:"Mensual", u:10.43},
+  {n:"IIBB Conv. Multilateral ≤2 juris.", c:"Mensual", u:7.14},
+  {n:"IIBB Conv. Multilateral 3-5 juris.", c:"Mensual", u:8.57},
+  {n:"IIBB Conv. Multilateral Complejo", c:"Mensual", u:10.43},
   {n:"Acompañamiento Cierre Contable Pyme", c:"Mensual", u:3.33},
   {n:"Prog. Enlazados Inscripción", c:"Laboral", u:3.00},
   {n:"Prog. Enlazados Mensual", c:"Laboral", u:1.00},
@@ -538,7 +575,7 @@ const CPCE=[
   // b = mínimo (complejidad baja) | m = media | a = alta, en $
   {n:"Monotributo mensual",            u:0.86, b:31250,  m:49950,  a:62450},
   {n:"IVA + IIBB Local",               u:5.00, b:137350, m:149850, a:162300},
-  {n:"Conv. Multilateral",             u:7.14, b:162300, m:187300, a:212250},
+  {n:"IIBB CM ≤2 juris. (RI)",         u:7.14, b:162300, m:187300, a:212250},
   {n:"Liquidación sueldos (≤5 empl.)", u:3.00, b:130000, m:217350, a:299700},
   {n:"Ganancias PH (anual)",           u:14.10,b:561850, m:649200, a:786550},
   {n:"Bienes Personales (anual)",      u:14.00,b:312150, m:362100, a:437000},
@@ -561,9 +598,9 @@ const COEF={
 
 const COEF_DESCS={
   vol:{
-    Chico: "Facturación hasta 10-15 SMVM / Mono-sucursal / Hasta 50 comprobantes mensuales.",
-    Mediano: "Facturación entre 15 y 60 SMVM / 2 a 3 sucursales / Entre 51 y 300 comprobantes mensuales.",
-    Grande: "Facturación >60 SMVM / Multi-sucursal / Más de 300 comprobantes o volumen masivo."
+    Chico: "Hasta 60 SMVM de facturación mensual · mono-sucursal. Incluye monotributistas (tope ≈ 30 SMVM) y responsables inscriptos chicos. Se mide por el VALOR total facturado, no por la cantidad de comprobantes.",
+    Mediano: "Entre 60 y 120 SMVM de facturación mensual · 2-3 sucursales · agente de retención/percepción o impo/expo puntual.",
+    Grande: "Más de 120 SMVM de facturación mensual · multi-sucursal · operaciones de alto ticket, importación recurrente o regímenes promocionados."
   },
   comp:{
     Estándar: "Comercio/Servicio simple sin empleados, IIBB local, comprobantes electrónicos puros.",
@@ -581,7 +618,7 @@ const COEF_DESCS={
   }
 };
 
-let CFG={ups:40000,fines:{m1:220000,m2:440000,m3:5000000,m6:10000000,m4:150000,m5:500000}};
+let CFG={ups:40000,fines:{m1:220000,m2:440000,m3:5000000,m6:10000000,m4:150000,m5:500000},smvm:376600};
 let selVol='Chico', selComp='Estándar', selRiesg='Medio', selUrg='Normal';
 
 const $ = id => document.getElementById(id);
@@ -628,6 +665,33 @@ function buildBtnGroup(containerId, coefKey, stateGetter, stateSetter) {
     b.onclick=()=>{stateSetter(opt);cont.querySelectorAll('.btn-opt').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');updateCoefLabels();calcSim();};
     cont.appendChild(b);
   });
+}
+
+function sugerirVolumen(){
+  const fact=parseFloat($('vol-fact').value)||0;
+  if(fact<=0){ $('vol-sug').textContent=''; return; }
+  const smvm=CFG.smvm||376600;
+  let sug='Chico';
+  if(fact>smvm*120) sug='Grande';
+  else if(fact>smvm*60) sug='Mediano';
+  selVol=sug;
+  buildBtnGroup('grp-vol','vol',()=>selVol,v=>{selVol=v});
+  updateCoefLabels();
+  calcSim();
+  $('vol-sug').textContent=`→ Nivel sugerido por facturación: ${sug} (${pesos(fact)}/mes ≈ ${(fact/smvm).toFixed(1)} SMVM)`;
+}
+
+function buildProtoCards(){
+  const cont=$('proto-vol-cards'); if(!cont) return;
+  const orden=['Chico','Mediano','Grande'];
+  const estilo={Chico:{border:'#198754',color:'#198754'},Mediano:{border:'#ffc107',color:'#b78103'},Grande:{border:'#dc3545',color:'#dc3545'}};
+  cont.innerHTML=orden.map(nom=>{
+    const e=estilo[nom];
+    return `<div style="background:#ffffff;padding:12px;border-radius:6px;border-left:4px solid ${e.border};box-shadow:0 1px 3px rgba(0,0,0,0.1)">
+      <strong style="color:${e.color};display:block;margin-bottom:4px">Volumen ${nom} (×${COEF.vol[nom].toFixed(2)})</strong>
+      <span style="font-size:0.85rem;color:#495057">${COEF_DESCS.vol[nom]}</span>
+    </div>`;
+  }).join('');
 }
 
 function updateCoefLabels() {
@@ -975,7 +1039,7 @@ function tryLogin(){
   if($('pwd-input').value==='CPCE2026ZE'){
     $('admin-login').classList.add('hidden');
     $('admin-panel').classList.remove('hidden');
-    $('a-ups').value=CFG.ups;
+    $('a-ups').value=CFG.ups; $('a-smvm').value=CFG.smvm;
     $('a-m1').value=CFG.fines.m1; $('a-m2').value=CFG.fines.m2;
     $('a-m3').value=CFG.fines.m3; $('a-m6').value=CFG.fines.m6; $('a-m4').value=CFG.fines.m4;
     $('a-m5').value=CFG.fines.m5;
@@ -986,6 +1050,7 @@ function tryLogin(){
 
 function adminSave(){
   CFG.ups=parseFloat($('a-ups').value)||40000;
+  CFG.smvm=parseFloat($('a-smvm').value)||376600;
   CFG.fines.m1=parseFloat($('a-m1').value)||220000;
   CFG.fines.m2=parseFloat($('a-m2').value)||440000;
   CFG.fines.m3=parseFloat($('a-m3').value)||5000000;
@@ -1022,6 +1087,7 @@ function loadConfig(){
     const s=localStorage.getItem('sae_cfg');
     if(s){ const c=JSON.parse(s);
       CFG.ups=c.ups||40000;
+      CFG.smvm=c.smvm||376600;
       CFG.fines=Object.assign({m1:220000,m2:440000,m3:5000000,m6:10000000,m4:150000,m5:500000}, c.fines||{});
       $('hdr-ups').textContent=pesos(CFG.ups);
     }
@@ -1030,6 +1096,7 @@ function loadConfig(){
 
 // ── Init ──────────────────────────────────────────────────
 buildSvcRows();
+buildProtoCards();
 buildBtnGroup('grp-vol','vol',()=>selVol,v=>{selVol=v});
 buildBtnGroup('grp-comp','comp',()=>selComp,v=>{selComp=v});
 buildBtnGroup('grp-riesg','riesg',()=>selRiesg,v=>{selRiesg=v});
