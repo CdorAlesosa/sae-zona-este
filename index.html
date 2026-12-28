@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SAE — Simulador de Honorarios Contables · Zona Este Mendoza 2026 v16</title>
+<title>SAE — Simulador de Honorarios Contables · Zona Este Mendoza 2026 v17</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -57,7 +57,7 @@ body{font-family:var(--font-sans);color:var(--text-primary);background:#F1F5F9;p
 .btn-opt.sel{border:2px solid var(--brand-blue);background:#D6E4F0;color:var(--brand-blue);font-weight:700}
 select,input[type=number],input[type=text],input[type=password]{font-family:inherit;font-size:13px;border-radius:6px;border:1px solid var(--border-strong);padding:7px 10px;background:var(--surface-2);color:var(--text-primary);width:100%}
 select:focus,input:focus{outline:none;border-color:var(--brand-blue);box-shadow:0 0 0 3px rgba(43,94,167,0.15)}
-.svc-row{display:grid;grid-template-columns:1fr 80px 120px;gap:10px;align-items:center;margin-bottom:8px}
+.svc-row{display:grid;grid-template-columns:1fr 64px 190px 120px;gap:10px;align-items:center;margin-bottom:8px}
 .total-bar{background:var(--brand-accent-bg);border-radius:8px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;margin-top:12px;border:1px solid var(--brand-accent)}
 .coef-note{font-size:11px;color:var(--text-secondary);padding:10px 12px;background:var(--surface-1);border-radius:6px;margin-top:12px;border:1px solid var(--border);line-height:1.4}
 table{width:100%;border-collapse:collapse;font-size:12px}
@@ -106,6 +106,30 @@ tr:nth-child(even) td{background:var(--surface-1)}
   .pres-container { border:none; padding:0; }
   .pres-editable { border:none !important; background:transparent !important; }
 }
+
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:12px;line-height:1.35;padding:5px 0;cursor:pointer}
+.chk input{margin-top:2px;flex:none}
+.tot-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:8px}
+.tot{background:#fff;border:1px solid var(--brand-accent);border-radius:8px;padding:12px}
+.tot b{display:block;font-size:26px;color:var(--brand-accent);margin:2px 0}
+.tot small{display:block;font-size:11px;color:var(--text-secondary);line-height:1.45}
+.crit h3{font-size:14px;margin:16px 0 6px;color:var(--brand-blue)}
+.crit p,.crit li{font-size:13px;line-height:1.5;color:var(--text-secondary)}
+.crit ol,.crit ul{padding-left:20px}
+.crit td,.crit th{text-align:left}
+@media (max-width:760px){
+  body{padding:8px}
+  .hdr{flex-direction:column;align-items:flex-start;gap:8px}
+  .hdr-ups,.hdr-ups div{text-align:left!important}
+  .row2,.row3,.row4,.pres-client-box{grid-template-columns:1fr}
+  .svc-row{grid-template-columns:1fr 60px}
+  .pres-container{padding:14px}
+  .pres-header{flex-direction:column;gap:10px}
+  .pres-meta{text-align:left}
+  #multa-rows>div{grid-template-columns:1fr 60px!important}
+  .pres-table th,.pres-table td{padding:6px}
+  .chart-box canvas{max-width:100%}
+}
 </style>
 </head>
 <body>
@@ -114,12 +138,12 @@ tr:nth-child(even) td{background:var(--surface-1)}
 <div class="hdr">
   <div>
     <div class="hdr-title">SAE — Simulador de Honorarios Contables & Gestión de Riesgo</div>
-    <div class="hdr-sub">Zona Este · Mendoza · Ley 27.799 · Enfoque de Asesoría de Valor y Responsabilidad Profesional</div>
+    <div class="hdr-sub">Zona Este · Mendoza · Leyes 27.799 y 27.826 · Enfoque de Asesoría de Valor y Responsabilidad Profesional</div>
   </div>
   <div class="hdr-ups">
     <div class="hdr-ups-lbl">UPS · unidad interna del estudio</div>
-    <div class="hdr-ups-val" id="hdr-ups">$40.000</div>
-    <div style="font-size:9px;opacity:.75;text-align:right">se actualiza por UVA desde 01/01/2027</div>
+    <div class="hdr-ups-val" id="hdr-ups"></div>
+    <div style="font-size:9px;opacity:.75;text-align:right"><span id="hdr-vig"></span></div>
   </div>
 </div>
 
@@ -129,8 +153,12 @@ tr:nth-child(even) td{background:var(--surface-1)}
   <button class="tab" onclick="showTab('cartera',this)">Cartera de Clientes</button>
   <button class="tab" onclick="showTab('costos',this)">Capacidad & Costos</button>
   <button class="tab" onclick="showTab('cmp',this)">Comparativa CPCE Mendoza</button>
+  <button class="tab" onclick="showTab('crit',this)">Criterio común</button>
   <button class="tab admin-tab" onclick="showTab('admin',this)">⚙️ Admin</button>
 </div>
+
+<div id="banner" class="alarm-box no-print hidden" style="background:var(--brand-warning-bg);color:var(--brand-warning);margin:0 0 14px"><span id="banner-txt"></span>
+  <button class="save-btn" id="banner-btn" style="margin-left:10px" onclick="aplicarTabla()">Aplicar la tabla nueva</button></div>
 
 <!-- ══ SIMULADOR ══════════════════════════════════════════ -->
 <div id="tab-sim">
@@ -138,65 +166,38 @@ tr:nth-child(even) td{background:var(--surface-1)}
   <div class="sec-hdr" style="background:var(--brand-dark)">① Seleccioná los servicios a presupuestar</div>
   <div id="svc-rows"></div>
   <div class="total-bar hidden" id="total-bar">
-    <span style="font-size:13px;font-weight:600;color:var(--brand-accent)">Total Base UPS seleccionados</span>
+    <span style="font-size:13px;font-weight:600;color:var(--brand-accent)">Base de los servicios elegidos</span>
     <span style="font-size:15px;font-weight:700;color:var(--brand-accent)" id="total-ups-text">0 UPS = $0</span>
   </div>
 </div>
 
 <div class="card">
-  <div class="sec-hdr" style="background:var(--brand-blue)">② Factores de Ponderación por Riesgo y Complejidad</div>
-  <div class="row4">
-    <div>
-      <div class="lbl">A. Volumen de Operaciones <span id="coef-vol-lbl" style="color:var(--text-muted)">(×1.0)</span></div>
-      <div class="btn-grp" id="grp-vol"></div>
-      <input type="number" id="vol-fact" placeholder="Facturación mensual estimada ($)" oninput="sugerirVolumen()" style="width:100%;margin-top:8px;padding:8px;border:1px solid var(--border);border-radius:6px;font-size:13px;box-sizing:border-box"/>
-      <div id="vol-sug" style="font-size:11px;color:var(--brand-accent);font-weight:600;margin-top:4px"></div>
-      <div class="crit-desc" id="desc-vol"></div>
-    </div>
-    <div>
-      <div class="lbl">B. Complejidad Operativa <span id="coef-comp-lbl" style="color:var(--text-muted)">(×1.0)</span></div>
-      <div class="btn-grp" id="grp-comp"></div>
-      <div class="crit-desc" id="desc-comp"></div>
-    </div>
-    <div>
-      <div class="lbl">C. Riesgo / Exposición Fiscal <span id="coef-riesg-lbl" style="color:var(--text-muted)">(×1.0)</span></div>
-      <div class="btn-grp" id="grp-riesg"></div>
-      <div class="crit-desc" id="desc-riesg"></div>
-    </div>
-    <div>
-      <div class="lbl">D. Urgencia / Tiempo Entrega <span id="coef-urg-lbl" style="color:var(--text-muted)">(×1.0)</span></div>
-      <div class="btn-grp" id="grp-urg"></div>
-      <div class="crit-desc" id="desc-urg"></div>
-    </div>
-  </div>
-  <div class="coef-note" id="coef-note">Coeficiente de Multiplicador Global: 1.00</div>
+  <div class="sec-hdr" style="background:var(--brand-blue)">② Perfil del cliente: marcá solo hechos comprobables</div>
+  <div style="font-size:12px;color:var(--text-secondary);margin-bottom:12px;line-height:1.4">El recargo sale de las respuestas, no de la impresión de cada uno. Así dos estudios que miran al mismo cliente llegan al mismo número. Empleados y Convenio Multilateral no se marcan acá porque ya se cobran como servicio.</div>
+  <div class="row4" id="factores"></div>
+  <div class="coef-note" id="coef-note"></div>
 </div>
 
 <div id="resultado-box" class="hidden">
   <div class="result-green">
-    <div style="display:flex;justify-content:space-between;align-items:flex-start">
-      <div>
-        <div style="font-size:11px;color:var(--brand-accent);font-weight:700;letter-spacing:0.05em">✅ HONORARIO SUGERIDO SAE (CON PRIMA DE RIESGO Y RESPONSABILIDAD MATRICULAR)</div>
-        <div style="font-size:36px;font-weight:800;color:var(--brand-accent);margin:4px 0" id="hon-sae-val">$0</div>
-        <div style="font-size:12px;color:var(--brand-accent);font-weight:500" id="hon-sae-det"></div>
-        <div style="font-size:10px;color:var(--brand-accent);opacity:.75;margin-top:2px">Honorario sugerido sin IVA · valores de referencia ajustables</div>
-      </div>
-      <div style="background:rgba(30,113,69,0.1);padding:10px 14px;border-radius:8px;border:1px solid var(--brand-accent);text-align:right">
-        <div style="font-size:10px;color:var(--brand-accent);font-weight:700">RESPONSABILIDAD SOLIDARIA Y MATRÍCULA</div>
-        <div style="font-size:14px;font-weight:700;color:var(--brand-accent)" id="garantia-val">$0</div>
-        <div style="font-size:10px;color:var(--brand-accent)">Incluido en la cobertura del honorario</div>
-      </div>
-    </div>
+    <div style="font-size:11px;color:var(--brand-accent);font-weight:700;letter-spacing:0.05em">HONORARIO SUGERIDO SAE</div>
+    <div class="tot-grid" id="totales"></div>
+    <label class="chk" style="margin-top:10px"><input type="checkbox" id="con-iva" onchange="calcSim()"> Mostrar también el total con IVA 21% (solo si el estudio es responsable inscripto)</label>
+    <div style="font-size:11px;color:var(--brand-accent);margin-top:4px" id="hon-sae-det"></div>
+    <div id="avisos"></div>
+    <div style="margin-top:12px;max-width:340px"><span class="lbl">Horas por mes que te lleva el abono (opcional)</span>
+    <input type="number" id="hs-mes" min="0" placeholder="Ej.: 4" oninput="calcSim()"/></div>
+    <div id="hs-res" style="font-size:12px;margin-top:6px"></div>
   </div>
 </div>
 
 <div class="card" style="margin-top:14px">
   <div class="sec-hdr" style="background:var(--brand-warning)">③ Comparar con honorario cobrado actualmente</div>
-  <span class="lbl">¿Cuánto cobrás actualmente por este servicio integral? ($)</span>
+  <span class="lbl"><span id="lbl-actual">¿Cuánto cobrás hoy por mes por estos servicios? ($, sin IVA)</span></span>
   <input type="number" id="hon-actual" placeholder="0" style="width:220px" oninput="calcSim()"/>
   <div id="comp-result" class="hidden" style="margin-top:12px">
     <div class="row3" style="margin-bottom:10px">
-      <div class="stat"><div class="stat-lbl">Brecha / Pérdida mensual</div><div class="stat-val" id="stat-diff">$0</div></div>
+      <div class="stat"><div class="stat-lbl">Diferencia con el sugerido</div><div class="stat-val" id="stat-diff">$0</div></div>
       <div class="stat"><div class="stat-lbl">Grado de Valor Alcanzado</div><div class="stat-val" id="stat-equil">0%</div></div>
       <div class="stat"><div class="stat-lbl">Múltiplo de Riesgo (Multa Art 38 vs Hon)</div><div class="stat-val" id="stat-ratio" style="color:var(--brand-danger)">—</div></div>
     </div>
@@ -207,17 +208,22 @@ tr:nth-child(even) td{background:var(--surface-1)}
       <canvas id="chart-sim-barras" width="450" height="130"></canvas>
       <div class="chart-legend">
         <div class="legend-item"><span class="legend-dot" style="background:#C00000"></span>Cobrado Actual</div>
-        <div class="legend-item"><span class="legend-dot" style="background:#2B5EA7"></span>Piso Costo Operativo</div>
+        <div class="legend-item"><span class="legend-dot" style="background:#2B5EA7"></span>Base sin ajustes</div>
         <div class="legend-item"><span class="legend-dot" style="background:#1E7145"></span>Sugerido SAE</div>
       </div>
     </div>
 
     <div class="alarm-box" id="sem-hon"></div>
+    <div id="aumento-box" class="hidden" style="margin-top:12px"><span class="lbl">Texto para explicarle la actualización al cliente</span>
+    <textarea id="aumento-txt" rows="7" style="width:100%;font-family:inherit;font-size:13px;padding:10px;border:1px solid var(--border-strong);border-radius:6px"></textarea>
+    <button class="ghost-btn" onclick="copiarAumento(this)" style="margin-top:6px">Copiar texto</button></div>
   </div>
 </div>
 
 <div class="card">
-  <div class="sec-hdr" style="background:#7B0000">④ Análisis de exposición a multas y transferencia de riesgo (Ley 11.683 mod. 27.799)</div>
+  <div class="sec-hdr" style="background:#7B0000">④ Análisis de exposición a multas y transferencia de riesgo (Ley 11.683, con Leyes 27.799 y 27.826)</div>
+  <label class="chk"><input type="checkbox" id="red25" checked onchange="refrescarMultas()"> Cliente alcanzado por la reducción del 25% de la Ley 27.826 (MiPyME, persona humana, sucesión indivisa o entidad sin fines de lucro, que no sea Gran Contribuyente Nacional)</label>
+  <label class="chk"><input type="checkbox" id="red50" onchange="refrescarMultas()"> Presenta y paga dentro de los 15 días de notificado: la multa del art. 38 baja a la mitad</label>
   <div style="font-size:12px;color:var(--text-secondary);margin-bottom:12px;line-height:1.4">
     Ingresá la cantidad de DDJJ u obligaciones por tipo para cuantificar la contingencia económica real que el estudio administra y previene para el cliente.
   </div>
@@ -226,7 +232,7 @@ tr:nth-child(even) td{background:var(--surface-1)}
     <div class="result-red">
       <div style="font-size:11px;color:#7B0000;font-weight:700">🚨 EXPOSICIÓN TOTAL A CONTINGENCIAS Y MULTAS FISCALES</div>
       <div style="font-size:30px;font-weight:800;color:#7B0000;margin:4px 0" id="total-multas-val">$0</div>
-      <div style="font-size:11px;color:#7B0000">Si cobrás un honorario sub-remunerado, estás asumiendo la transferencia de este riesgo patrimonial sin el respaldo económico adecuado.</div>
+      <div style="font-size:11px;color:#7B0000">Es la multa que podría recibir el cliente si no se cumplen esas obligaciones. No integra el cálculo del honorario.</div>
     </div>
     <div class="row2" style="margin-top:10px" id="ratio-row">
       <div class="stat"><div class="stat-lbl">Ratio de Exposición al Riesgo</div><div class="stat-val" style="color:var(--brand-danger)" id="ratio-val">—</div></div>
@@ -234,13 +240,14 @@ tr:nth-child(even) td{background:var(--surface-1)}
     </div>
     <div class="alarm-box" id="sem-multa"></div>
   </div>
-  <div style="margin-top:10px;font-size:10px;color:var(--text-muted);font-style:italic">Valores de base mínima Ley 11.683 mod. 27.799. Actualización por UVA desde 01/01/2027.</div>
+  <div style="margin-top:10px;font-size:10px;color:var(--text-muted);font-style:italic">Valores mínimos de la Ley 11.683 según Ley 27.799, vigentes desde el 02/01/2026. Desde el 01/01/2027 se actualizan por UVA: cargá el porcentaje en Admin cuando se publique.</div>
 </div>
 </div><!-- /tab-sim -->
 
 <!-- ══ PRESUPUESTO ══════════════════════════════════════════ -->
 <div id="tab-presupuesto" class="hidden">
-  <div class="no-print" style="display:flex;justify-content:flex-end;margin-bottom:12px;">
+  <div class="no-print" style="display:flex;justify-content:flex-end;align-items:center;gap:16px;margin-bottom:12px;flex-wrap:wrap">
+    <label class="chk"><input type="checkbox" id="vista-int" onchange="syncPresupuesto()"> Incluir perfil y criterio de cálculo (uso interno)</label>
     <button class="save-btn" style="background:var(--brand-blue)" onclick="window.print()">🖨️ Imprimir / Guardar en PDF</button>
   </div>
   
@@ -268,34 +275,18 @@ tr:nth-child(even) td{background:var(--surface-1)}
 
     <div class="pres-sec-title">Propuesta de Servicios Profesionales</div>
     <table class="pres-table">
-      <thead>
-        <tr>
-          <th>Descripción del Servicio Seleccionado</th>
-          <th style="text-align: right;">Honorario Mensual</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td>
-            <strong id="pres-servicio-titulo">Servicio Profesional Integral</strong>
-            <ul class="pres-scope-list" id="pres-servicio-lista">
-              <li>Asesoramiento impositivo y contable mensual recurrente.</li>
-              <li>Liquidación y seguimiento de obligaciones de acuerdo con el perfil seleccionado.</li>
-            </ul>
-            <div style="margin-top:8px;font-size:12px;color:var(--text-secondary)">
-              <strong>Ponderación del Perfil:</strong> Volumen <span id="pres-vol">Chico</span> | Complejidad <span id="pres-comp">Estándar</span> | Riesgo <span id="pres-riesg">Medio</span> | Urgencia <span id="pres-urg">Normal</span>
-            </div>
-          </td>
-          <td class="pres-price-col"><span class="pres-editable" contenteditable="true" id="pres-monto">$0</span></td>
-        </tr>
-      </tbody>
+      <thead><tr><th>Servicio</th><th>Periodicidad</th><th style="text-align:right">Honorario</th></tr></thead>
+      <tbody id="pres-body"></tbody>
+      <tfoot id="pres-foot"></tfoot>
     </table>
+    <p style="font-size:12px;color:var(--text-secondary);margin:-8px 0 18px" id="pres-iva"></p>
+    <p class="hidden" style="font-size:12px;color:var(--text-secondary);margin-bottom:18px" id="pres-perfil"></p>
 
     <div class="pres-sec-title">Condiciones y Pautas de Contratación</div>
     <div class="pres-terms-box">
       <ol class="pres-terms-list">
         <li><strong>Modalidad y Vencimiento:</strong> Los honorarios correspondientes al abono mensual deberán ser cancelados del <strong>1 al 10 de cada mes</strong> mediante transferencia bancaria.</li>
-        <li><strong>Ajuste de Honorarios:</strong> El honorario pactado está <strong>sujeto a ajuste por variación en el valor de la Unidad Periódica de Servicios (UPS)</strong> según las escalas del Consejo Profesional de Ciencias Económicas y/o la pauta inflacionaria.</li>
+        <li><strong>Ajuste de Honorarios:</strong> El honorario se actualiza según la variación de la tabla de honorarios mínimos que publica el <strong>CPCE Mendoza</strong>, con aviso previo al cliente.</li>
         <li><strong>Permanencia de Paquetes Anualizados:</strong> Al optar por la mensualización de trabajos anuales (Balance, IG, IBP/AP), la rescisión anticipada del servicio antes de cumplir el ciclo de 12 meses exigirá la cancelación del saldo remanente acumulado.</li>
         <li><strong>Cumplimiento de Plazos:</strong> La liquidación en tiempo y forma por parte del estudio queda supeditada a la entrega de la documentación requerida antes del día 5 de cada mes.</li>
       </ol>
@@ -307,11 +298,11 @@ tr:nth-child(even) td{background:var(--surface-1)}
     </div>
 
 <!-- INICIO: BLOQUE DE CRITERIOS INSTITUCIONALES Y PARAMETRIZACIÓN OBJETIVA -->
-<section id="criterios-zona-este" style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 8px; padding: 20px; margin: 20px 0; font-family: system-ui, -apple-system, sans-serif;">
+<section id="criterios-zona-este" class="hidden" style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 8px; padding: 20px; margin: 20px 0; font-family: system-ui, -apple-system, sans-serif;">
   
   <header style="border-bottom: 2px solid #0d6efd; padding-bottom: 10px; margin-bottom: 15px;">
-    <h3 style="color: #0d6efd; margin: 0; font-size: 1.25rem;">Protocolo Unificado de Cotización — Zona Este Mendoza</h3>
-    <p style="margin: 5px 0 0 0; color: #6c757d; font-size: 0.875rem;">Criterios estandarizados de valuación, gestión de riesgo e indexación matricular (Ley 11.683 / Ley 27.799)</p>
+    <h3 style="color: #0d6efd; margin: 0; font-size: 1.25rem;">Criterio de cotización — Zona Este Mendoza</h3>
+    <p style="margin: 5px 0 0 0; color: #6c757d; font-size: 0.875rem;">Referencia orientativa. Cada profesional fija libremente sus honorarios.</p>
   </header>
 
   <!-- Matriz de Parametrización Objetiva (se genera dinámicamente desde COEF: no puede desincronizarse del simulador) -->
@@ -322,14 +313,14 @@ tr:nth-child(even) td{background:var(--surface-1)}
     <h4 style="margin: 0 0 10px 0; color: #343a40; font-size: 0.95rem;">Pautas Generales de Contratación y Cobertura Matricular:</h4>
     <ul style="margin: 0; padding-left: 20px; color: #495057; font-size: 0.85rem; line-height: 1.5;">
       <li><strong>Delimitación del Servicio Recurrente:</strong> El abono mensual cubre exclusivamente la liquidación periódica y asesoramiento ordinario. Planes de pago, inspecciones, moratorias, requerimientos o certificaciones se cotizan individualmente en unidades UPS adicionales.</li>
-      <li><strong>Indexación Tarifaria:</strong> Los valores expresados se actualizan automáticamente según la variación de la Unidad Periódica de Servicios (UPS) vinculada a la pauta inflacionaria y escalas de honorarios de referencia.</li>
-      <li><strong>Validez y Respaldo Institucional:</strong> El cálculo de honorarios aplica la prima por responsabilidad patrimonial y riesgo fiscal profesional, estructurado en base a las recomendaciones del CPCE Mendoza.</li>
+      <li><strong>Actualización:</strong> Los valores siguen la variación de la tabla de honorarios mínimos del CPCE Mendoza.</li>
+      <li><strong>Referencia:</strong> El cálculo toma como piso la tabla del CPCE Mendoza y suma ajustes por volumen, complejidad, riesgo y urgencia, con tope.</li>
     </ul>
   </div>
 
   <!-- Footer Institucional de Presupuesto (Vista PDF/Exportable) -->
   <footer style="margin-top: 15px; padding-top: 10px; border-top: 1px dashed #ced4da; font-size: 0.75rem; color: #6c757d; text-align: center;">
-    El presente presupuesto ha sido emitido bajo la metodología del Simulador de Honorarios y Gestión de Riesgo (SAE Zona Este), alineado con las normativas ético-profesionales del CPCE Mendoza y los esquemas de sanción de la Ley 11.683 (t.o. por Ley 27.799).
+    Calculado con el Simulador SAE Zona Este. No es un documento emitido ni avalado por el CPCE Mendoza.
   </footer>
 
 </section>
@@ -449,40 +440,42 @@ tr:nth-child(even) td{background:var(--surface-1)}
 <div class="card">
   <div class="sec-hdr" style="background:var(--brand-dark)">Comparativa SAE vs. Mínimos Éticos CPCE Mendoza</div>
   <div style="font-size:12px;color:var(--text-secondary);margin-bottom:12px;line-height:1.4">
-    Los honorarios institucionales del CPCE Mendoza constituyen el <strong>piso mínimo de la profesión</strong> (100%). El modelo SAE incorpora adicionalmente la prima por volumen, riesgo fiscal y nivel de urgencia. Valores de referencia: <strong>Anexo I — agosto 2026</strong>.
+    La tabla del CPCE Mendoza es el piso de referencia (100%). Valores: <strong>Anexo I, <span class="vig"></span></strong>. "SAE base" es un cliente sin ningún ajuste.
   </div>
   <div style="overflow-x:auto">
   <table id="cmp-table">
     <thead><tr>
-      <th>Servicio Profesional</th>
-      <th style="color:#7DFFBA">SAE Estándar</th><th style="color:#7DFFBA">SAE Riesgo Medio</th><th style="color:#7DFFBA">SAE Riesgo Alto</th>
-      <th style="color:#93C5FD">Mínimo CPCE</th><th style="color:#93C5FD">Sugerido CPCE</th>
-      <th>Diagnóstico de Alineación</th>
+      <th>Servicio</th><th style="color:#7DFFBA">SAE base</th>
+      <th style="color:#93C5FD">CPCE baja</th><th style="color:#93C5FD">CPCE media</th><th style="color:#93C5FD">CPCE alta</th>
+      <th>Base / mínimo</th><th>Diagnóstico</th>
     </tr></thead>
     <tbody id="cmp-body"></tbody>
   </table>
   </div>
   <div style="margin-top:12px;font-size:11px;color:var(--text-secondary);background:var(--surface-1);padding:10px;border-radius:6px;border:1px solid var(--border)">
     <strong>Notas de comparación:</strong><br>
-    · <em>Liquidación de sueldos</em>: se compara contra la escala del CPCE para 5 empleados (3 a tarifa plena + 2 adicionales → $130.000 baja / $217.350 media / $299.700 alta).<br>
-    · <em>Balance + DDJJ</em>: se compara contra la suma de los mínimos de Balance + Ganancias PJ + Bienes Personales ($1.498.200, baja).<br>
-    · <em>IIBB Convenio Multilateral</em>: el SAE separa IVA (ítem "IVA solo") de la CM. El CPCE solo publica el integrado "IVA y CM" ($162.300), por eso se usa como referencia. <strong>Pendiente de recalibrar valores.</strong><br>
-    · Las columnas "SAE Riesgo Medio / Alto" usan los multiplicadores reales del simulador (×1,2 y ×1,5).
+    · <em>Sueldos</em>: CPCE para 5 empleados (3 a tarifa plena + 2 adicionales).<br>
+    · <em>Balance + DDJJ</em>: suma de los mínimos de Balance, Ganancias PJ y Bienes Personales.<br>
+    · <em>Convenio Multilateral</em>: el CPCE publica IVA y CM juntos, así que se compara contra "IVA solo" + CM. Separarlos surgió de una reunión con colegas; el reparto del importe entre los dos es una estimación.<br>
+    · <em>Constitución de sociedades</em>: el CPCE la fija en 3, 4 y 5 SMVM.
   </div>
   <div style="margin-top:12px;font-size:11px;color:var(--text-secondary);background:var(--surface-1);padding:10px;border-radius:6px;border:1px solid var(--border)">
-    <strong>Criterio del Semáforo Institucional:</strong><br>
-    🔴 <strong>Sub-remunerado (&lt; 100% CPCE):</strong> Por debajo del piso ético institucional. Riesgo severo de mala praxis e insostenibilidad del estudio.<br>
-    🟡 <strong>Piso Ético / Estándar (100% a 130% CPCE):</strong> Cubre costos básicos y responsabilidad estándar.<br>
-    🟢 <strong>Asesoría de Valor (&gt; 130% CPCE):</strong> Asesoramiento estratégico con cobertura completa de riesgo fiscal y patrimonial.
+    <strong>Cómo leer el semáforo:</strong><br>
+    🔴 <strong>Debajo del mínimo</strong> de la tabla CPCE.<br>
+    🟢 <strong>Dentro de la banda</strong> CPCE, entre el valor de complejidad baja y el de alta.<br>
+    🟡 <strong>Sobre la banda</strong>: la base ya supera el valor CPCE de complejidad alta. Es válido, pero conviene poder explicarlo.
   </div>
 </div>
 </div>
+
+<!-- ══ CRITERIO ══════════════════════════════════════════════ -->
+<div id="tab-crit" class="hidden"><div class="card crit" id="crit-body"></div></div>
 
 <!-- ══ ADMIN ══════════════════════════════════════════════ -->
 <div id="tab-admin" class="hidden">
 <div id="admin-login">
   <div class="card pw-box">
-    <div class="sec-hdr" style="background:#7B0000">Panel de Administración Centralized Zone</div>
+    <div class="sec-hdr" style="background:#7B0000">Panel de administración</div>
     <div style="font-size:12px;color:var(--text-secondary);margin-bottom:14px">Acceso restringido para coordinadores institucionales del sistema SAE Zona Este.</div>
     <span class="lbl">Contraseña de Administrador</span>
     <input type="password" id="pwd-input" placeholder="••••••••••" onkeydown="if(event.key==='Enter')tryLogin()"/>
@@ -492,7 +485,7 @@ tr:nth-child(even) td{background:var(--surface-1)}
 </div>
 <div id="admin-panel" class="hidden">
   <div class="card">
-    <div class="sec-hdr" style="background:#7B0000">⚙️ Parámetros del Sistema y Paridades Fisclo-Económicas</div>
+    <div class="sec-hdr" style="background:#7B0000">⚙️ Parámetros del sistema</div>
     <div class="row2">
       <div>
         <div style="font-weight:600;font-size:14px;margin-bottom:10px">Unidad Periódica de Servicios (UPS)</div>
@@ -500,6 +493,10 @@ tr:nth-child(even) td{background:var(--surface-1)}
         <input type="number" id="a-ups" style="width:200px"/>
         <span class="lbl">SMVM referencia ($)</span>
         <input type="number" id="a-smvm" style="width:200px"/>
+        <span class="lbl">Tope del multiplicador</span>
+        <input type="number" id="a-tope" step="0.1" min="1" style="width:200px"/>
+        <span class="lbl">Margen de negociación (± %)</span>
+        <input type="number" id="a-margen" min="0" max="50" style="width:200px"/>
       </div>
       <div>
         <div style="font-weight:600;font-size:14px;margin-bottom:10px">Multas Ley 11.683 (Referencia de Exposición)</div>
@@ -508,18 +505,42 @@ tr:nth-child(even) td{background:var(--surface-1)}
         <span class="lbl">Art. 38 — DDJJ Informativa ($)</span><input type="number" id="a-m3" style="margin-bottom:8px"/>
         <span class="lbl">Art. 38 — DDJJ Informativa Persona Jurídica ($)</span><input type="number" id="a-m6" style="margin-bottom:8px"/>
         <span class="lbl">Art. 39 — Deberes Formales ($)</span><input type="number" id="a-m4" style="margin-bottom:8px"/>
-        <span class="lbl">Art. 39 — Requerimientos Formales ($)</span><input type="number" id="a-m5"/>
+        <span class="lbl">Art. 39 — Requerimientos Formales ($)</span><input type="number" id="a-m5" style="margin-bottom:8px"/>
+        <span class="lbl">Actualización por UVA de las multas (%)</span><input type="number" id="a-uva" min="0" step="0.1"/>
+        <div style="font-size:11px;color:var(--text-secondary);margin-top:4px">Dejalo en 0 hasta que se publiquen los importes de 2027. Cargá las multas sin la reducción del 25%: se aplica sola en el simulador.</div>
+      </div>
+    </div>
+    <div class="row2" style="margin-top:18px">
+      <div>
+        <div style="font-weight:600;font-size:14px;margin-bottom:10px">Tabla del CPCE Mendoza</div>
+        <div style="font-size:12px;color:var(--text-secondary);margin-bottom:8px">Cargada: <strong class="vig"></strong>. El simulador busca una nueva cada vez que lo abrís con internet.</div>
+        <button class="ghost-btn" onclick="buscarTabla(true)">Buscar tabla nueva</button>
+        <a href="https://docs.google.com/spreadsheets/d/1N-wIRnP3pncFhMqC-BR5Sjwsuu2fLeFNnWoAdEFxETg/edit?gid=338595837#gid=338595837" target="_blank" rel="noopener" style="font-size:12px;margin-left:8px">Ver la planilla</a>
+        <span class="lbl" style="margin-top:12px">Si no la encuentra, pegala acá</span>
+        <textarea id="tabla-pegar" rows="3" placeholder="Copiá las columnas B a K de la hoja y pegalas" style="width:100%;font-size:12px;padding:8px;border:1px solid var(--border-strong);border-radius:6px"></textarea>
+        <button class="ghost-btn" onclick="pegarTabla()" style="margin-top:6px">Leer tabla pegada</button>
+        <div id="tabla-msg" role="status" style="font-size:12px;margin-top:6px"></div>
+      </div>
+      <div>
+        <div style="font-weight:600;font-size:14px;margin-bottom:10px">Comprobantes</div>
+        <span class="lbl">Por hora, en papel</span><input type="number" id="a-cb-man" min="1" style="margin-bottom:8px"/>
+        <span class="lbl">Por hora, electrónicos</span><input type="number" id="a-cb-elec" min="1" style="margin-bottom:8px"/>
+        <span class="lbl">Horas incluidas en el abono</span><input type="number" id="a-cb-incl" min="0" step="0.5"/>
       </div>
     </div>
     <div style="display:flex;gap:10px;align-items:center;margin-top:18px;flex-wrap:wrap">
       <button class="save-btn" onclick="adminSave()">Guardar Cambios</button>
       <button class="save-btn" style="background:var(--brand-accent)" onclick="adminSaveAndReturn()">✅ Guardar y Volver al Simulador</button>
+      <button class="ghost-btn" onclick="exportar()">Exportar configuración</button>
+      <button class="ghost-btn" onclick="$('imp').click()">Importar configuración</button>
+      <input type="file" id="imp" accept=".json,application/json" class="hidden" onchange="importar(this)"/>
+      <span id="imp-msg" style="font-size:12px"></span>
       <span id="save-ok" class="ok hidden">✅ Guardado correctamente</span>
       <button class="ghost-btn" onclick="adminLogout()" style="margin-left:auto">Cerrar Sesión</button>
     </div>
   </div>
   <div class="card" style="font-size:12px;color:var(--text-secondary)">
-    <strong>Nota de Configuración:</strong> Los cambios aplicados se guardan localmente en el navegador. Para distribuir una versión preconfigurada a la delegación Zona Este, exporte o comparta esta herramienta guardada.
+    <strong>Nota de Configuración:</strong> Los cambios aplicados se guardan localmente en el navegador. Para que otros estudios usen los mismos parámetros, exportá el archivo y que cada uno lo importe acá. Incluye la tabla del CPCE. Los servicios están en el código.
   </div>
 </div>
 </div>
@@ -527,66 +548,70 @@ tr:nth-child(even) td{background:var(--surface-1)}
 </div><!-- /app -->
 
 <script>
+// Valores de fábrica. La tabla CPCE se puede actualizar desde la pantalla, sin tocar el código.
+const VIG_DEF='2026-12', UPS_DEF=43000;
+// SMVM por mes, Resolución 4/2026. Después de abril de 2027 rige el último valor hasta que se cargue otro en Admin.
+const SMVM_TAB={'2026-12':406400,'2027-01':414200,'2027-02':422000,'2027-03':429600,'2027-04':437000};
+
+// Tabla CPCE Mendoza, Anexo I. [complejidad baja (mínimo), media, alta]
+const CPCE_DEF={
+  hora:[47000,67100,87250], modulo:[9400,16150,20150], tramite:[134200,null,null], enlazados:[134200,null,null],
+  ivaiibb:[147650,161050,174500], ivacm:[174500,201300,228150], mono:[33550,53700,67100],
+  recat:[114100,null,null], plan:[114100,147650,174500], sueldo:[40300,67100,93950], sueldoAd:[9400,16150,20150],
+  sueldoFin:[40300,null,null], integrado:[314050,343300,392550], certif:[80550,null,null], manif:[402600,null,null],
+  balance:[402600,null,null], gpj:[872300,1006500,1221200], gph:[603900,697850,845450], bp:[335500,389200,469700]
+};
+function refDe(k){
+  const T=CFG.cpce;
+  if(k==='sociedad') return [3,4,5].map(x=>x*smvm());
+  if(k==='sueldo5') return [0,1,2].map(i=>3*T.sueldo[i]+2*T.sueldoAd[i]);   // 3 empleados plenos + 2 adicionales
+  if(k==='balanceDdjj') return [T.balance[0]+T.gpj[0]+T.bp[0],null,null];
+  return T[k]||null;
+}
+
+// u = UPS | p = periodicidad: M mensual, S semestral, A anual, U por única vez | r = referencia CPCE
 const SVCS=[
-  {n:"Consulta Monotributo / Orientación", c:"Consultas", u:1.00},
-  {n:"Consulta Responsable Inscripto", c:"Consultas", u:1.29},
-  {n:"Consulta Societaria / Estructuración", c:"Consultas", u:1.71},
-  {n:"Evaluación de Constitución de Empresa", c:"Consultas", u:3.00},
-  {n:"Monotributo Servicios (Gestión Integral)", c:"Mensual", u:0.86},
-  {n:"Monotributo Comercio (Gestión Integral)", c:"Mensual", u:1.14},
-  {n:"Monotributo — DDJJ IIBB (solo)", c:"Mensual", u:0.80},
-  {n:"Monotributo — DDJJ IIBB CM (2 juris.)", c:"Mensual", u:2.00},
-  {n:"IVA + IIBB Local Básico", c:"Mensual", u:5.00},
-  {n:"IVA solo (DDJJ Mensual)", c:"Mensual", u:3.00},
-  {n:"IVA + IIBB + 1 a 3 Empleados", c:"Mensual", u:7.00},
-  {n:"Mayor Volumen Documental / Pyme", c:"Mensual", u:4.00},
-  {n:"IIBB Conv. Multilateral ≤2 juris.", c:"Mensual", u:7.14},
-  {n:"IIBB Conv. Multilateral 3-5 juris.", c:"Mensual", u:8.57},
-  {n:"IIBB Conv. Multilateral Complejo", c:"Mensual", u:10.43},
-  {n:"Acompañamiento Cierre Contable Pyme", c:"Mensual", u:3.33},
-  {n:"Prog. Enlazados Inscripción", c:"Laboral", u:3.00},
-  {n:"Prog. Enlazados Mensual", c:"Laboral", u:1.00},
-  {n:"Liquidación ≤5 empleados", c:"Laboral", u:3.00},
-  {n:"Por empleado adicional", c:"Laboral", u:0.50},
-  {n:"Liquidación final / Telegramas", c:"Laboral", u:1.50},
-  {n:"Acompañamiento Inspección Laboral", c:"Laboral", u:7.20},
-  {n:"Recategorización Monotributo", c:"Semestral", u:3.00},
-  {n:"Certificación de Ingresos MT", c:"Certificaciones", u:4.00},
-  {n:"Certificación de Ingresos RI", c:"Certificaciones", u:5.00},
-  {n:"Manifestación de Bienes", c:"Certificaciones", u:10.00},
-  {n:"Balance sin actividad", c:"Certificaciones", u:10.00},
-  {n:"Balance Pyme / Certificado", c:"Certificaciones", u:14.30},
-  {n:"Balance Mediana Empresa", c:"Certificaciones", u:26.00},
-  {n:"Balance Pyme + IG + IBPAP", c:"Anuales", u:40.00},
-  {n:"Balance Pyme + IG + IBPAP Mensual", c:"Anuales", u:3.33},
-  {n:"Ganancias Persona Humana", c:"Anuales", u:14.10},
-  {n:"Ganancias PH seguimiento Mensual", c:"Anuales", u:1.00},
-  {n:"Ganancias PH Anticipos / Seguimiento", c:"Anuales", u:1.00},
-  {n:"Bienes Personales", c:"Anuales", u:14.00},
-  {n:"Ganancias Persona Jurídica", c:"Anuales", u:20.30},
-  {n:"Defensa Fiscalización AFIP/ATM", c:"Contingencias", u:8.00},
-  {n:"Plan de Pagos / Moratoria / Acompañamiento", c:"Contingencias", u:3.00},
-  {n:"Constitución E-SAS / Estructura", c:"Societario", u:20.00},
-  {n:"Modificaciones Societarias", c:"Societario", u:8.80},
+  {n:"Consulta Monotributo / Orientación", c:"Consultas", u:1.10, p:'U', r:'hora'},
+  {n:"Consulta Responsable Inscripto", c:"Consultas", u:1.29, p:'U', r:'hora'},
+  {n:"Consulta Societaria / Estructuración", c:"Consultas", u:1.71, p:'U', r:'hora'},
+  {n:"Evaluación de Constitución de Empresa", c:"Consultas", u:3.00, p:'U'},
+  {n:"Monotributo Servicios (Gestión Integral)", c:"Mensual", u:0.86, p:'M', cb:1, r:'mono'},
+  {n:"Monotributo Comercio (Gestión Integral)", c:"Mensual", u:1.14, p:'M', cb:1, r:'mono'},
+  {n:"Monotributo — DDJJ IIBB (solo)", c:"Mensual", u:0.80, p:'M', cb:1},
+  {n:"Monotributo — DDJJ IIBB CM (2 juris.)", c:"Mensual", u:1.75, p:'M', cb:1},
+  {n:"IVA + IIBB Local Básico", c:"Mensual", u:3.75, p:'M', cb:1, r:'ivaiibb'},
+  {n:"IVA solo (DDJJ Mensual)", c:"Mensual", u:2.25, p:'M', cb:1},
+  {n:"IVA + IIBB + 1 a 3 Empleados", c:"Mensual", u:7.35, p:'M', cb:1, r:'integrado'},
+  {n:"IIBB Conv. Multilateral ≤2 juris.", c:"Mensual", u:2.45, p:'M', cb:1, cm:1},
+  {n:"IIBB Conv. Multilateral 3-5 juris.", c:"Mensual", u:2.75, p:'M', cb:1, cm:1},
+  {n:"IIBB Conv. Multilateral Complejo", c:"Mensual", u:3.05, p:'M', cb:1, cm:1},
+  {n:"Acompañamiento Cierre Contable Pyme", c:"Mensual", u:3.33, p:'M'},
+  {n:"Prog. Enlazados Inscripción", c:"Laboral", u:3.15, p:'U', r:'enlazados'},
+  {n:"Prog. Enlazados Mensual", c:"Laboral", u:1.00, p:'M'},
+  {n:"Liquidación ≤5 empleados", c:"Laboral", u:3.25, p:'M', r:'sueldo5'},
+  {n:"Por empleado adicional", c:"Laboral", u:0.50, p:'M', r:'sueldoAd'},
+  {n:"Liquidación final / Telegramas", c:"Laboral", u:1.50, p:'U', r:'sueldoFin'},
+  {n:"Acompañamiento Inspección Laboral", c:"Laboral", u:7.20, p:'U'},
+  {n:"Recategorización Monotributo", c:"Semestral", u:3.00, p:'S', r:'recat'},
+  {n:"Certificación de Ingresos MT", c:"Certificaciones", u:4.00, p:'U', r:'certif'},
+  {n:"Certificación de Ingresos RI", c:"Certificaciones", u:5.00, p:'U', r:'certif'},
+  {n:"Manifestación de Bienes", c:"Certificaciones", u:10.00, p:'U', r:'manif'},
+  {n:"Balance sin actividad", c:"Certificaciones", u:10.00, p:'A', r:'balance'},
+  {n:"Balance Pyme / Certificado", c:"Certificaciones", u:14.30, p:'A', r:'balance'},
+  {n:"Balance Mediana Empresa", c:"Certificaciones", u:26.00, p:'A', r:'balance'},
+  {n:"Balance Pyme + IG + IBPAP", c:"Anuales", u:40.00, p:'A', r:'balanceDdjj'},
+  {n:"Balance Pyme + IG + IBPAP Mensual", c:"Anuales", u:3.33, p:'M'},
+  {n:"Ganancias Persona Humana", c:"Anuales", u:14.10, p:'A', r:'gph'},
+  {n:"Ganancias PH seguimiento Mensual", c:"Anuales", u:1.00, p:'M'},
+  {n:"Ganancias PH Anticipos / Seguimiento", c:"Anuales", u:1.00, p:'M'},
+  {n:"Bienes Personales", c:"Anuales", u:9.05, p:'A', r:'bp'},
+  {n:"Ganancias Persona Jurídica", c:"Anuales", u:20.30, p:'A', r:'gpj'},
+  {n:"Defensa Fiscalización AFIP/ATM", c:"Contingencias", u:8.00, p:'U'},
+  {n:"Plan de Pagos / Moratoria / Acompañamiento", c:"Contingencias", u:3.00, p:'U', r:'plan'},
+  {n:"Constitución E-SAS / Estructura", c:"Societario", u:28.40, p:'U', r:'sociedad'},
+  {n:"Modificaciones Societarias", c:"Societario", u:8.80, p:'U', r:'tramite'},
 ];
-
-const CPCE=[
-  // Valores actualizados al Anexo I del CPCE Mendoza — agosto 2026
-  // b = mínimo (complejidad baja) | m = media | a = alta, en $
-  {n:"Monotributo mensual",            u:0.86, b:31250,  m:49950,  a:62450},
-  {n:"IVA + IIBB Local",               u:5.00, b:137350, m:149850, a:162300},
-  {n:"IIBB CM ≤2 juris. (RI)",         u:7.14, b:162300, m:187300, a:212250},
-  {n:"Liquidación sueldos (≤5 empl.)", u:3.00, b:130000, m:217350, a:299700},
-  {n:"Ganancias PH (anual)",           u:14.10,b:561850, m:649200, a:786550},
-  {n:"Bienes Personales (anual)",      u:14.00,b:312150, m:362100, a:437000},
-  {n:"Ganancias PJ (anual)",           u:20.30,b:811500, m:936350, a:1136100},
-  {n:"Balance + DDJJ (anual)",         u:40.00,b:1498200,m:null,   a:null},
-  {n:"Certificación ingresos",         u:4.00, b:74950,  m:null,   a:null},
-  {n:"Manifestación de bienes",        u:10.00,b:374550, m:null,   a:null},
-  {n:"Hora profesional (Uso Interno)", u:1.00, b:43700,  m:62450,  a:81150},
-  {n:"Plan de pagos / Moratoria",      u:3.00, b:106150, m:137350, a:162300},
-];
-
+const PER={M:'Mensual',S:'Semestral',A:'Anual',U:'Por única vez'};
 const CATS=[...new Set(SVCS.map(s=>s.c))];
 
 const COEF={
@@ -595,227 +620,284 @@ const COEF={
   riesg:{Bajo:1.0,Medio:1.2,Crítico:1.5},
   urg:{Normal:1.0,Urgente:1.4}
 };
-
-const COEF_DESCS={
-  vol:{
-    Chico: "Hasta 60 SMVM de facturación mensual · mono-sucursal. Incluye monotributistas (tope ≈ 30 SMVM) y responsables inscriptos chicos. Se mide por el VALOR total facturado, no por la cantidad de comprobantes.",
-    Mediano: "Entre 60 y 120 SMVM de facturación mensual · 2-3 sucursales · agente de retención/percepción o impo/expo puntual.",
-    Grande: "Más de 120 SMVM de facturación mensual · multi-sucursal · operaciones de alto ticket, importación recurrente o regímenes promocionados."
-  },
-  comp:{
-    Estándar: "Comercio/Servicio simple sin empleados, IIBB local, comprobantes electrónicos puros.",
-    Complejo: "Con empleados, Convenio Multilateral, impo/expo puntual, retenciones, contabilidad bimodal.",
-    Crítico: "Regímenes promocionados, criptoactivos/DeFi, interjurisdiccional, estructuras complejas/auditoría."
-  },
-  riesg:{
-    Bajo: "Cumplimiento regular en tiempo/forma, historial limpio, bajo perfil, sin pasivos contingentes.",
-    Medio: "Rectificativas frecuentes por distorsiones, inconsistencias menores sistémicas, volumen medio.",
-    Crítico: "Fiscalización/inspección activa, riesgo Penal Tributario, inconsistencias graves, activos no declarados."
-  },
-  urg:{
-    Normal: "Documentación entregada en fechas límite (ej. antes del 5). Flujo regular de trabajo.",
-    Urgente: "Entrega fuera de término del cliente (requiere horas extra); vencimientos perentorios <48-72hs."
-  }
+// Hechos del perfil. n = nivel que disparan (1 o 2). Cada hecho figura en un solo factor.
+const FACT={
+  vol:{t:'A. Volumen',q:[]},
+  comp:{t:'B. Complejidad',q:[
+    {t:'Entrega documentación desordenada o tiene registros atrasados',n:1},
+    {t:'Es agente de retención o percepción',n:1},
+    {t:'Importa o exporta',n:1},
+    {t:'Tiene actividades con distinto tratamiento o alícuota',n:1},
+    {t:'Tiene bienes o impuestos pagados en el exterior',n:2},
+    {t:'Usa un régimen promocionado, opera con criptoactivos o es un grupo de empresas',n:2}]},
+  riesg:{t:'C. Riesgo fiscal',q:[
+    {t:'Rectificó declaraciones en los últimos 12 meses',n:1},
+    {t:'Tiene deuda exigible o planes de pago caídos',n:1},
+    {t:'Lo facturado no coincide con acreditaciones o declaraciones',n:1},
+    {t:'Tiene una fiscalización o requerimiento abierto',n:2},
+    {t:'Hay riesgo penal tributario o inconsistencias graves',n:2}]},
+  urg:{t:'D. Urgencia',q:[
+    {t:'Vence en menos de 72 horas o entrega siempre después del día 5',n:1}]}
 };
+// Recargo por volumen: sube de a poco entre estos puntos [SMVM de facturación mensual, recargo]
+const CURVA_VOL=[[60,0],[90,0.35],[150,0.80]], REC_SUCURSAL=0.20, REC_VOL_MAX=0.80;
+const COEF_DESCS={vol:{
+  Chico:"Hasta 60 SMVM de facturación mensual y una sola sucursal",
+  Mediano:"Más de 60 y hasta 120 SMVM, o 2 a 3 sucursales. El recargo crece de a poco con la facturación",
+  Grande:"Más de 120 SMVM, o 4 sucursales o más. Llega al máximo en 150 SMVM o 5 sucursales"
+}};
+const RANGO_VOL={Chico:'sin recargo',Mediano:'hasta +57%',Grande:'+58% a +80%'};
+// Comprobantes: se cobran por el tiempo que llevan, no como tamaño del cliente
+const CB_DEF={man:60,elec:600,incl:2};   // por hora en papel | por hora electrónicos | horas ya incluidas en el abono
+const SVC_CB={n:'Procesamiento de comprobantes',p:'M'};
 
-let CFG={ups:40000,fines:{m1:220000,m2:440000,m3:5000000,m6:10000000,m4:150000,m5:500000},smvm:376600};
-let selVol='Chico', selComp='Estándar', selRiesg='Medio', selUrg='Normal';
+const FINES_DEF={m1:220000,m2:440000,m3:5000000,m6:10000000,m4:150000,m5:500000};
+let CFG={ups:UPS_DEF,smvm:0,vig:VIG_DEF,cpce:CPCE_DEF,cb:{...CB_DEF},tope:2.5,margen:10,uva:0,fines:{...FINES_DEF}};
+const sel={vol:null,comp:null,riesg:null,urg:null};   // null = según criterio; si no, ajuste manual
+let ULT=null;
 
 const $ = id => document.getElementById(id);
 const pesos = n => '$ '+Math.round(n).toLocaleString('es-AR');
 const show = (el,v) => el.classList[v?'remove':'add']('hidden');
+const redondear = n => Math.round(n/100)*100;
+const pctS = n => '+'+Math.round(n*100)+'%';
+const mesHoy = () => {const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');};
+// smvm 0 = automático, según el mes
+function smvm(){
+  if(CFG.smvm) return CFG.smvm;
+  const m=Object.keys(SMVM_TAB), v=m.filter(x=>x<=mesHoy());
+  return SMVM_TAB[v.length?v[v.length-1]:m[0]];
+}
+const nomVig = v => {const [a,m]=v.split('-');return ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][m-1]+' '+a;};
+const x2 = n => '×'+n.toFixed(2).replace('.',',');
 
-// ── Tab switching ──────────────────────────────────────────
+// ── Motor de cálculo ───────────────────────────────────────
+// Los recargos se suman (no se multiplican entre sí) y el total tiene tope.
+// rv = recargo por volumen (0 a 0,80); comp, riesg y urg = niveles.
+function multiplicador(rv,comp,riesg,urg){
+  const bruto=1+rv+(COEF.comp[comp]-1)+(COEF.riesg[riesg]-1)+(COEF.urg[urg]-1);
+  return {bruto,m:Math.min(bruto,CFG.tope)};
+}
+function recargoVolumen(fact,suc){
+  const x=fact/smvm(), C=CURVA_VOL; let r=0;
+  if(x>=C[C.length-1][0]) r=C[C.length-1][1];
+  else for(let i=1;i<C.length;i++) if(x>C[i-1][0]&&x<=C[i][0]) r=C[i-1][1]+(C[i][1]-C[i-1][1])*(x-C[i-1][0])/(C[i][0]-C[i-1][0]);
+  return Math.min(REC_VOL_MAX,Math.max(r,(Math.max(1,suc)-1)*REC_SUCURSAL));
+}
+const nivelVolumen=r=>r<=0?'Chico':r<=0.575+1e-9?'Mediano':'Grande';
+// Horas de carga por mes que exceden las incluidas en el abono
+const horasComprobantes=(man,elec)=>Math.max(0,man/CFG.cb.man+elec/CFG.cb.elec-CFG.cb.incl);
+function nivelCriterio(k,marcas){
+  let n=marcas.reduce((a,q)=>Math.max(a,q.n),0);
+  if(k==='comp'&&marcas.length>=3) n=2;
+  return Object.keys(COEF[k])[n];
+}
+// perfil = {rv, comp, riesg, urg, man, elec}
+function calcular(items,niv){
+  const mu=multiplicador(niv.rv,niv.comp,niv.riesg,niv.urg);
+  const lineas=items.map(({s,q})=>{
+    const ref=s.r?refDe(s.r):null, base=s.u*CFG.ups*q, piso=ref?ref[0]*q:0;
+    const calc=redondear(base*mu.m), hon=Math.max(calc,piso);
+    return {s,q,ref,base,piso,hon,enPiso:hon>calc};
+  });
+  // El CPCE publica IVA y Convenio juntos: el piso se controla sobre la suma
+  const iva=lineas.find(l=>l.s.n==='IVA solo (DDJJ Mensual)'), cm=lineas.find(l=>l.s.cm);
+  if(iva&&cm){
+    const falta=CFG.cpce.ivacm[0]-(iva.hon+cm.hon);
+    cm.piso=Math.max(0,CFG.cpce.ivacm[0]-iva.hon);
+    if(falta>0){cm.hon+=falta;cm.enPiso=true;}
+  }
+  const hsCb=items.some(i=>i.s.cb)?horasComprobantes(niv.man||0,niv.elec||0):0;
+  if(hsCb>0){
+    const hon=redondear(hsCb*CFG.cpce.modulo[0]);
+    lineas.push({s:SVC_CB,q:1,ref:null,base:hon,piso:0,hon,enPiso:false});
+  }
+  const tot={};
+  lineas.forEach(l=>{
+    const t=tot[l.s.p]=tot[l.s.p]||{hon:0,base:0,min:0,max:0,piso:0,conRef:true};
+    t.hon+=l.hon; t.base+=l.base; t.piso+=l.piso;
+    t.min+=Math.max(redondear(l.hon*(1-CFG.margen/100)),l.piso);
+    t.max+=redondear(l.hon*(1+CFG.margen/100));
+    if(!l.piso&&l.s!==SVC_CB) t.conRef=false;
+  });
+  const eq=k=>(tot.M?tot.M[k]:0)+(tot.S?tot.S[k]/6:0)+(tot.A?tot.A[k]/12:0);
+  return {mu,hsCb,lineas,tot,mensualEq:eq('hon'),baseEq:eq('base')};
+}
+
+// ── Navegación ─────────────────────────────────────────────
 function showTab(id, btn) {
   document.querySelectorAll('[id^="tab-"]').forEach(el=>el.classList.add('hidden'));
-  document.querySelectorAll('.tab').forEach(el=>{el.classList.remove('active');el.classList.remove('admin-tab-active')});
+  document.querySelectorAll('.tab').forEach(el=>el.classList.remove('active'));
   $('tab-'+id).classList.remove('hidden');
   btn.classList.add('active');
   if(id==='costos') calcCostos();
   if(id==='cmp') buildCmpTable();
+  if(id==='crit') buildCriterio();
   if(id==='presupuesto') syncPresupuesto();
 }
 
-// ── Build service dropdowns ─────────────────────────────────
+// ── Servicios ──────────────────────────────────────────────
+const FILAS=8;
 function buildSvcRows() {
-  const cont = $('svc-rows');
-  cont.innerHTML = '';
-  for(let i=0;i<5;i++){
-    const div=document.createElement('div');
-    div.className='svc-row';
-    div.innerHTML=`
-      <select id="svc-${i}" onchange="calcSim()">
+  $('svc-rows').innerHTML=Array.from({length:FILAS},(_,i)=>`<div class="svc-row">
+      <select id="svc-${i}" aria-label="Servicio ${i+1}" onchange="calcSim()">
         <option value="">— Seleccionar servicio —</option>
         ${CATS.map(cat=>`<optgroup label="${cat}">${SVCS.filter(s=>s.c===cat).map(s=>`<option value="${s.n}">${s.n}</option>`).join('')}</optgroup>`).join('')}
       </select>
+      <input type="number" id="svc-q-${i}" min="1" step="1" value="1" aria-label="Cantidad" title="Cantidad" oninput="calcSim()"/>
       <span id="svc-ups-${i}" style="font-size:12px;color:var(--text-secondary);text-align:center"></span>
-      <span id="svc-hon-${i}" style="font-size:13px;font-weight:600;color:var(--brand-accent);text-align:right"></span>`;
-    cont.appendChild(div);
+      <span id="svc-hon-${i}" style="font-size:13px;font-weight:600;color:var(--brand-accent);text-align:right"></span></div>`).join('');
+}
+function itemsElegidos(){
+  const out=[];
+  for(let i=0;i<FILAS;i++){
+    const s=SVCS.find(x=>x.n===$(`svc-${i}`).value);
+    const q=Math.max(1,parseInt($(`svc-q-${i}`).value)||1);
+    $(`svc-ups-${i}`).textContent=s?`${(s.u*q).toFixed(2).replace('.',',')} UPS · ${PER[s.p].toLowerCase()}`:'';
+    $(`svc-hon-${i}`).textContent=s?pesos(s.u*q*CFG.ups):'';
+    if(s) out.push({s,q});
   }
+  return out;
 }
 
-// ── Build button groups ────────────────────────────────────
-function buildBtnGroup(containerId, coefKey, stateGetter, stateSetter) {
-  const cont = $(containerId);
-  cont.innerHTML = '';
-  Object.keys(COEF[coefKey]).forEach(opt=>{
-    const b=document.createElement('button');
-    b.className='btn-opt'+(stateGetter()===opt?' sel':'');
-    b.textContent=opt;
-    b.onclick=()=>{stateSetter(opt);cont.querySelectorAll('.btn-opt').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');updateCoefLabels();calcSim();};
-    cont.appendChild(b);
+// ── Perfil del cliente ─────────────────────────────────────
+function buildFactores(){
+  $('factores').innerHTML=Object.keys(FACT).map(k=>`<div>
+    <div class="lbl">${FACT[k].t} <span id="coef-${k}-lbl" style="color:var(--text-muted)"></span></div>
+    ${k==='vol'?'<input type="number" id="vol-fact" min="0" placeholder="Facturación mensual sin IVA ($)" aria-label="Facturación mensual sin IVA" oninput="calcSim()"/><div id="vol-sug" style="font-size:11px;color:var(--brand-accent);margin:4px 0"></div>'+
+      [['suc','Sucursales',1],['cb-elec','Comprobantes electrónicos por mes (ventas + compras)',0],['cb-man','Comprobantes en papel por mes y cierres diarios Z',0]].map(([id,t,v])=>`<label style="display:block;font-size:12px;margin-top:6px">${t}<input type="number" id="${id}" min="${v}" step="1" value="${v}" oninput="calcSim()"/></label>`).join('')+'<div id="cb-res" style="font-size:11px;color:var(--brand-accent);margin:4px 0"></div>':''}
+    ${FACT[k].q.map((q,i)=>`<label class="chk"><input type="checkbox" id="q-${k}-${i}" onchange="calcSim()"><span>${q.t}</span></label>`).join('')}
+    <span class="lbl" style="margin-top:8px">Nivel</span>
+    <select id="man-${k}" aria-label="Nivel de ${FACT[k].t}" onchange="sel['${k}']=this.value||null;calcSim()">
+      <option value="" id="auto-${k}"></option>
+      ${Object.keys(COEF[k]).map(o=>`<option value="${o}">Cambiar a ${o}${k==='vol'?` (+${Math.round((COEF.vol[o]-1)*100)}%)`:''}</option>`).join('')}
+    </select></div>`).join('');
+}
+function leerPerfil(){
+  const num=id=>Math.max(0,parseFloat($(id).value)||0);
+  const fact=num('vol-fact'), niv={}, auto={}, rec={};
+  const rvAuto=recargoVolumen(fact,Math.round(num('suc')));
+  Object.keys(FACT).forEach(k=>{
+    auto[k]=k==='vol'?nivelVolumen(rvAuto):nivelCriterio(k,FACT[k].q.filter((q,i)=>$(`q-${k}-${i}`).checked));
+    niv[k]=sel[k]||auto[k];
+    rec[k]=k==='vol'&&!sel.vol?rvAuto:COEF[k][niv[k]]-1;
+    $(`auto-${k}`).textContent=`${auto[k]} (según criterio)`;
+    $(`coef-${k}-lbl`).textContent=`(${pctS(rec[k])})`;
   });
-}
-
-function sugerirVolumen(){
-  const fact=parseFloat($('vol-fact').value)||0;
-  if(fact<=0){ $('vol-sug').textContent=''; return; }
-  const smvm=CFG.smvm||376600;
-  let sug='Chico';
-  if(fact>smvm*120) sug='Grande';
-  else if(fact>smvm*60) sug='Mediano';
-  selVol=sug;
-  buildBtnGroup('grp-vol','vol',()=>selVol,v=>{selVol=v});
-  updateCoefLabels();
-  calcSim();
-  $('vol-sug').textContent=`→ Nivel sugerido por facturación: ${sug} (${pesos(fact)}/mes ≈ ${(fact/smvm).toFixed(1)} SMVM)`;
+  niv.rv=rec.vol; niv.man=num('cb-man'); niv.elec=num('cb-elec');
+  $('vol-sug').textContent=fact>0?`Equivale a ${(fact/smvm()).toFixed(1).replace('.',',')} SMVM`:'';
+  const manual=Object.keys(FACT).filter(k=>k==='vol'?!!sel.vol&&Math.abs(rec.vol-rvAuto)>0.001:niv[k]!==auto[k]);
+  return {rec,niv,auto,manual};
 }
 
 function buildProtoCards(){
-  const cont=$('proto-vol-cards'); if(!cont) return;
-  const orden=['Chico','Mediano','Grande'];
-  const estilo={Chico:{border:'#198754',color:'#198754'},Mediano:{border:'#ffc107',color:'#b78103'},Grande:{border:'#dc3545',color:'#dc3545'}};
-  cont.innerHTML=orden.map(nom=>{
-    const e=estilo[nom];
-    return `<div style="background:#ffffff;padding:12px;border-radius:6px;border-left:4px solid ${e.border};box-shadow:0 1px 3px rgba(0,0,0,0.1)">
-      <strong style="color:${e.color};display:block;margin-bottom:4px">Volumen ${nom} (×${COEF.vol[nom].toFixed(2)})</strong>
-      <span style="font-size:0.85rem;color:#495057">${COEF_DESCS.vol[nom]}</span>
-    </div>`;
-  }).join('');
+  const c={Chico:'#198754',Mediano:'#b78103',Grande:'#dc3545'};
+  $('proto-vol-cards').innerHTML=Object.keys(COEF.vol).map(n=>`<div style="background:#fff;padding:12px;border-radius:6px;border-left:4px solid ${c[n]}">
+      <strong style="color:${c[n]};display:block;margin-bottom:4px">Volumen ${n} (${RANGO_VOL[n]})</strong>
+      <span style="font-size:0.85rem;color:#495057">${COEF_DESCS.vol[n]}.</span></div>`).join('');
 }
 
-function updateCoefLabels() {
-  $('coef-vol-lbl').textContent=`(×${COEF.vol[selVol].toFixed(2)})`;
-  $('coef-comp-lbl').textContent=`(×${COEF.comp[selComp].toFixed(2)})`;
-  $('coef-riesg-lbl').textContent=`(×${COEF.riesg[selRiesg].toFixed(2)})`;
-  $('coef-urg-lbl').textContent=`(×${COEF.urg[selUrg].toFixed(2)})`;
-
-  $('desc-vol').textContent=COEF_DESCS.vol[selVol];
-  $('desc-comp').textContent=COEF_DESCS.comp[selComp];
-  $('desc-riesg').textContent=COEF_DESCS.riesg[selRiesg];
-  $('desc-urg').textContent=COEF_DESCS.urg[selUrg];
-
-  const t=COEF.vol[selVol]*COEF.comp[selComp]*COEF.riesg[selRiesg]*COEF.urg[selUrg];
-  $('coef-note').textContent=`Multiplicador Global de Riesgo y Complejidad: ${COEF.vol[selVol].toFixed(2)} (Volumen) × ${COEF.comp[selComp].toFixed(2)} (Complejidad) × ${COEF.riesg[selRiesg].toFixed(2)} (Riesgo) × ${COEF.urg[selUrg].toFixed(2)} (Urgencia) = ${t.toFixed(2)}x`;
-  if(t>=2.5){ $('coef-note').textContent+=' ⚠️ Multiplicador ≥ 2,5x: validar y negociar con el cliente.'; }
-}
-
-// ── Sincronizar datos con Presupuesto ─────────────────────
+// ── Presupuesto ────────────────────────────────────────────
+const IVA=1.21;
 function syncPresupuesto() {
-  $('pres-date').innerText = new Date().toLocaleDateString('es-AR');
-  $('pres-vol').innerText = selVol;
-  $('pres-comp').innerText = selComp;
-  $('pres-riesg').innerText = selRiesg;
-  $('pres-urg').innerText = selUrg;
-
-  const seleccionados = [];
-  for(let i=0;i<5;i++){
-    const val = $(`svc-${i}`).value;
-    if(val) seleccionados.push(val);
-  }
-
-  const listEl = $('pres-servicio-lista');
-  const titleEl = $('pres-servicio-titulo');
-
-  if(seleccionados.length > 0){
-    titleEl.innerText = seleccionados.length === 1 ? seleccionados[0] : "Propuesta Integral de Servicios Contables";
-    listEl.innerHTML = seleccionados.map(s => `<li>${s}</li>`).join('');
-  } else {
-    titleEl.innerText = "Servicio Profesional Personalizado";
-    listEl.innerHTML = `<li>Asesoramiento impositivo y contable general.</li>`;
-  }
-
-  const honSAE = window._honSAE || 0;
-  $('pres-monto').innerText = Math.round(honSAE).toLocaleString('es-AR');
+  $('pres-date').innerText=new Date().toLocaleDateString('es-AR');
+  const R=ULT, iva=$('con-iva').checked, interno=$('vista-int').checked;
+  const td='style="text-align:right;white-space:nowrap;font-weight:700"';
+  $('pres-body').innerHTML=R?R.lineas.map(l=>`<tr><td>${l.s.n}${l.q>1?' (×'+l.q+')':''}</td><td>${PER[l.s.p]}</td>
+    <td ${td}><span class="pres-editable" contenteditable="true">${pesos(l.hon)}</span></td></tr>`).join('')
+    :'<tr><td colspan="3">Elegí los servicios en la pestaña Simulador de Honorarios.</td></tr>';
+  $('pres-foot').innerHTML=R?Object.keys(PER).filter(p=>R.tot[p]).map(p=>`<tr><td colspan="2"><strong>Total ${PER[p].toLowerCase()}${iva?' con IVA':''}</strong></td>
+    <td ${td}><span class="pres-editable" contenteditable="true">${pesos(R.tot[p].hon*(iva?IVA:1))}</span></td></tr>`).join(''):'';
+  $('pres-iva').textContent=iva?'Los importes por servicio no incluyen IVA. Los totales incluyen IVA 21%.':'Los importes no incluyen IVA.';
+  show($('pres-perfil'),interno&&!!R);
+  if(R) $('pres-perfil').textContent=textoPerfil(R);
+  show($('criterios-zona-este'),interno);
+}
+function textoPerfil(R){
+  const n=R.perfil.niv;
+  return `Perfil: volumen ${n.vol} (${pctS(n.rv)}), complejidad ${n.comp}, riesgo ${n.riesg}, urgencia ${n.urg}. Multiplicador ${x2(R.mu.m)}.`+
+    (R.perfil.manual.length?` Con ajuste manual en: ${R.perfil.manual.map(k=>FACT[k].t.slice(3).toLowerCase()).join(', ')}.`:'');
 }
 
-// ── Build multa rows ───────────────────────────────────────
+// ── Multas ─────────────────────────────────────────────────
+// 25%: art. 49 bis (Ley 27.826). 50%: art. 38, solo si presenta y paga dentro de los 15 días de notificado.
+const multa=k=>CFG.fines[k]*(1+CFG.uva/100)*($('red25').checked?0.75:1)*($('red50').checked&&(k==='m1'||k==='m2')?0.5:1);
 function buildMultaRows() {
-  const cont = $('multa-rows');
-  cont.innerHTML = '';
-  const MLABELS=[
-    ['m1','Art. 38 — Omisión DDJJ Persona Humana (Mínimo)','var(--brand-danger)'],
-    ['m2','Art. 38 — Omisión DDJJ Sociedad / Persona Jurídica','var(--brand-danger)'],
-    ['m3','Art. 38 — Omisión DDJJ Informativa (Régimen de Información)','#7B0000'],
-    ['m6','Art. 38 — Omisión DDJJ Informativa Persona Jurídica','#7B0000'],
-    ['m4','Art. 39 — Incumplimiento Deberes Formales (Sanciones Mínimas)','var(--brand-warning)'],
-    ['m5','Art. 39 — Incumplimiento de Requerimiento Informativo','var(--brand-warning)'],
-  ];
-  MLABELS.forEach(([key,lbl,color],i)=>{
-    const div=document.createElement('div');
-    div.style.cssText=`display:grid;grid-template-columns:1fr 80px 120px 130px;gap:10px;align-items:center;padding:6px 10px;background:${i%2?'transparent':'var(--surface-1)'};border-radius:6px;margin-bottom:4px`;
-    div.innerHTML=`<span style="font-size:12px;font-weight:500">${lbl}</span>
-      <input type="number" min="0" value="0" id="dj-${key}" style="text-align:center;width:100%" oninput="calcMultas()"/>
-      <span id="base-${key}" style="font-size:11px;color:var(--text-muted);text-align:center">${pesos(CFG.fines[key])} c/u</span>
-      <span id="sub-${key}" style="font-size:13px;font-weight:600;color:${color};text-align:right">—</span>`;
-    cont.appendChild(div);
-  });
+  const L=[
+    ['m1','Art. 38 — Omisión de DDJJ, persona humana'],
+    ['m2','Art. 38 — Omisión de DDJJ, sociedad'],
+    ['m3','Art. sin nº post. 38 — DDJJ informativa, persona humana'],
+    ['m6','Art. sin nº post. 38 — DDJJ informativa, sociedad'],
+    ['m4','Art. 39 — Deberes formales (mínimo)'],
+    ['m5','Art. 39 — Incumplimiento de requerimiento (mínimo)']];
+  $('multa-rows').innerHTML=L.map(([k,t],i)=>`<div style="display:grid;grid-template-columns:1fr 70px 110px 110px;gap:8px;align-items:center;padding:6px 8px;background:${i%2?'transparent':'var(--surface-1)'};border-radius:6px;margin-bottom:4px">
+      <span style="font-size:12px;font-weight:500">${t}</span>
+      <input type="number" min="0" value="0" id="dj-${k}" aria-label="Cantidad ${t}" style="text-align:center" oninput="calcMultas()"/>
+      <span id="base-${k}" style="font-size:11px;color:var(--text-secondary);text-align:center"></span>
+      <span id="sub-${k}" style="font-size:13px;font-weight:600;color:var(--brand-danger);text-align:right">—</span></div>`).join('');
+}
+function refrescarMultas(){
+  Object.keys(CFG.fines).forEach(k=>{$(`base-${k}`).textContent=pesos(multa(k))+' c/u';});
+  calcSim();
 }
 
-// ── Main sim calc ──────────────────────────────────────────
+// ── Cálculo principal ──────────────────────────────────────
 function calcSim() {
-  let totalUPS=0, honBase=0;
-  for(let i=0;i<5;i++){
-    const sel=$(`svc-${i}`).value;
-    const svc=SVCS.find(s=>s.n===sel);
-    if(svc){
-      $(`svc-ups-${i}`).textContent=svc.u.toFixed(2)+' UPS';
-      $(`svc-hon-${i}`).textContent=pesos(svc.u*CFG.ups);
-      totalUPS+=svc.u;
-      honBase+=svc.u*CFG.ups;
-    } else {
-      $(`svc-ups-${i}`).textContent='';
-      $(`svc-hon-${i}`).textContent='';
-    }
-  }
-  const hasServices=totalUPS>0;
-  show($('total-bar'),hasServices);
-  show($('resultado-box'),hasServices);
-  if(hasServices){
-    $('total-ups-text').textContent=totalUPS.toFixed(2)+' UPS = '+pesos(honBase);
-    const coef=COEF.vol[selVol]*COEF.comp[selComp]*COEF.riesg[selRiesg]*COEF.urg[selUrg];
-    const honSAE=honBase*coef;
-    const primaRiesgo = honSAE * 0.15;
-    
-    $('hon-sae-val').textContent=pesos(honSAE);
-    $('hon-sae-det').textContent=`${totalUPS.toFixed(2)} UPS × ${pesos(CFG.ups)} × Multiplicador ${coef.toFixed(2)}x = ${pesos(honSAE)}`;
-    $('garantia-val').textContent=pesos(primaRiesgo);
+  const items=itemsElegidos(), perfil=leerPerfil(), R=calcular(items,perfil.niv);
+  R.perfil=perfil;
+  const p=(k)=>`${Math.round(perfil.rec[k]*100)}%`;
+  $('coef-note').textContent=`Ajuste: 100% + ${p('vol')} volumen + ${p('comp')} complejidad + ${p('riesg')} riesgo + ${p('urg')} urgencia = ${x2(R.mu.bruto)}`+
+    (R.mu.bruto>R.mu.m?`. Se aplica el tope de ${x2(CFG.tope)}: si el trabajo lo excede, cotizá lo extraordinario por hora y aparte.`:'')+
+    (perfil.manual.length?`. Cambiaste el nivel que da el criterio en: ${perfil.manual.map(k=>FACT[k].t.slice(3).toLowerCase()).join(', ')}. Otro estudio puede llegar a un número distinto.`:'');
+  const cbCargados=perfil.niv.man+perfil.niv.elec>0;
+  $('cb-res').textContent=!cbCargados?'':R.hsCb>0?`${R.hsCb.toFixed(1).replace('.',',')} horas de carga por encima de las ${CFG.cb.incl} incluidas: ${pesos(R.hsCb*CFG.cpce.modulo[0])} por mes`:items.some(i=>i.s.cb)?'Entra en las horas incluidas en el abono. No suma nada.':'Se suma cuando elegís un servicio de IVA, Ingresos Brutos o monotributo.';
+  const hay=items.length>0;
+  ULT=hay?R:null;
+  show($('total-bar'),hay); show($('resultado-box'),hay);
+  const ha=parseFloat($('hon-actual').value)||0;
+  show($('comp-result'),hay&&ha>0);
+  if(hay){
+    const iva=$('con-iva').checked;
+    $('total-ups-text').textContent=Object.keys(PER).filter(k=>R.tot[k]).map(k=>`${PER[k]}: ${pesos(R.tot[k].base)}`).join(' · ');
+    $('totales').innerHTML=Object.keys(PER).filter(k=>R.tot[k]).map(k=>{const t=R.tot[k];return `<div class="tot">
+      <span class="lbl">${PER[k]}</span><b>${pesos(t.hon)}</b>
+      <small>${iva?`Con IVA: <strong>${pesos(t.hon*IVA)}</strong><br>`:''}Para negociar: ${pesos(t.min)} a ${pesos(t.max)}<br>
+      ${t.piso?`Mínimo CPCE${t.conRef?'':' de los servicios que tienen referencia'}: ${pesos(t.piso)}`:'Sin mínimo CPCE para estos servicios'}</small></div>`;}).join('');
+    $('hon-sae-det').textContent=`Sin IVA. UPS ${pesos(CFG.ups)}. ${textoPerfil(R)}`;
+    const av=[], has=x=>items.some(i=>i.s.n===x), cm=items.some(i=>i.s.cm);
+    if(R.lineas.some(l=>l.enPiso)) av.push('Al menos un servicio daba menos que el mínimo CPCE y se llevó a ese mínimo.');
+    if(cm&&(has('IVA + IIBB Local Básico')||has('IVA + IIBB + 1 a 3 Empleados'))) av.push('El Convenio Multilateral ya incluye Ingresos Brutos. Combinalo con "IVA solo" para no cobrarlo dos veces.');
+    if(has('IVA + IIBB + 1 a 3 Empleados')&&has('Liquidación ≤5 empleados')) av.push('El paquete con 1 a 3 empleados ya incluye sueldos. Revisá que no estén duplicados.');
+    $('avisos').innerHTML=av.map(a=>`<div class="alarm-box" style="background:var(--brand-warning-bg);color:var(--brand-warning);font-size:12px">${a}</div>`).join('');
+    const hs=parseFloat($('hs-mes').value)||0;
+    $('hs-res').textContent=hs>0?(R.tot.M?`Te quedan ${pesos(R.tot.M.hon/hs)} por hora. `+(R.tot.M.hon/hs<CFG.cpce.hora[0]?`Es menos que la hora mínima CPCE (${pesos(CFG.cpce.hora[0])}).`:`La hora mínima CPCE es ${pesos(CFG.cpce.hora[0])}.`):'Elegí algún servicio mensual para calcular el valor por hora.'):'';
 
-    const ha=parseFloat($('hon-actual').value)||0;
-    const hasComp=ha>0;
-    show($('comp-result'),hasComp);
-    if(hasComp){
-      const diff=honSAE-ha, equil=ha/honSAE;
-      $('stat-diff').textContent=pesos(Math.abs(diff));
-      $('stat-diff').style.color=diff>0?'var(--brand-danger)':'var(--brand-accent)';
-      $('stat-equil').textContent=(equil*100).toFixed(1)+'%';
-      $('stat-ratio').textContent=(CFG.fines.m1/ha).toFixed(1)+'x';
-      
-      const [em,et,ebg,efc]=equil>=1.0
-        ?['🟢','EXCELENTE — Cobertura completa del valor y riesgo profesional','var(--brand-accent-bg)','var(--brand-accent)']
-        :equil>=0.75
-        ?['🟡','ATENCIÓN — Honorario sub-ponderado (revisar prima de riesgo)','var(--brand-warning-bg)','var(--brand-warning)']
-        :['🔴','CRÍTICO — Honorario desvalorizado por debajo del costo y riesgo asumido','var(--brand-danger-bg)','var(--brand-danger)'];
-      const sh=$('sem-hon'); sh.textContent=em+' '+et; sh.style.background=ebg; sh.style.color=efc;
-
-      // Dibujar gráfico de barras comparativo
-      drawBarrasSim(ha, honBase, honSAE);
+    // Comparación: abono mensual + anuales/12 + semestrales/6. Los trabajos únicos no entran.
+    const rec=R.mensualEq>0, sug=rec?R.mensualEq:R.tot.U.hon, base=rec?R.baseEq:R.tot.U.base;
+    $('lbl-actual').textContent=rec?'¿Cuánto cobrás hoy por mes por estos servicios? ($, sin IVA; lo anual se divide por 12)':'¿Cuánto cobrás hoy por este trabajo? ($, sin IVA)';
+    if(ha>0){
+      const dif=sug-ha, eq=ha/sug;
+      $('stat-diff').textContent=pesos(Math.abs(dif))+(dif>0?' menos':dif<0?' más':'');
+      $('stat-diff').style.color=dif>0?'var(--brand-danger)':'var(--brand-accent)';
+      $('stat-equil').textContent=(eq*100).toFixed(1).replace('.',',')+'%';
+      $('stat-ratio').textContent=(multa('m1')/ha).toFixed(1).replace('.',',')+'x';
+      const m=CFG.margen/100, [t,bg,c]=eq>=1-m
+        ?[eq>1+m?'🟡 Cobrás por encima del rango sugerido. Conviene poder explicarlo.':'🟢 Tu honorario está dentro del rango sugerido.',eq>1+m?'var(--brand-warning-bg)':'var(--brand-accent-bg)',eq>1+m?'var(--brand-warning)':'var(--brand-accent)']
+        :eq>=0.75?['🟡 Tu honorario está por debajo del rango sugerido.','var(--brand-warning-bg)','var(--brand-warning)']
+        :['🔴 Tu honorario está muy por debajo del sugerido.','var(--brand-danger-bg)','var(--brand-danger)'];
+      const sh=$('sem-hon'); sh.textContent=t; sh.style.background=bg; sh.style.color=c;
+      drawBarrasSim(ha, base, sug);
+      show($('aumento-box'),dif>0&&rec);
+      $('aumento-txt').value=`Hola, ¿cómo estás? Te escribo para actualizar el honorario del estudio.\n\nHoy el abono es de ${pesos(ha)} por mes. Para los servicios que te prestamos (${R.lineas.filter(l=>l.s.p!=='U').map(l=>l.s.n).join('; ')}), el valor actualizado es de ${pesos(sug)} por mes, más IVA si corresponde.\n\nLo calculamos tomando como referencia la tabla de honorarios mínimos del CPCE Mendoza de ${nomVig(CFG.vig)} y las características de tu actividad. Si querés, lo vemos juntos y acordamos desde qué mes aplicarlo.`;
     }
-    window._honSAE=honSAE;
-  } else {
-    window._honSAE=0;
   }
   calcMultas();
+}
+function copiarAumento(b){
+  const t=$('aumento-txt'); t.select();
+  const ok=()=>{b.textContent='Copiado';setTimeout(()=>b.textContent='Copiar texto',2000);};
+  if(navigator.clipboard) navigator.clipboard.writeText(t.value).then(ok,()=>{if(document.execCommand('copy'))ok();});
+  else if(document.execCommand('copy')) ok();
 }
 
 // ── Dibujar Gráfico de Barras en Simulador ────────────────
@@ -828,7 +910,7 @@ function drawBarrasSim(act, base, sae) {
   const maxVal = Math.max(act, base, sae) * 1.15 || 1;
   const bars = [
     { label: 'Actual', val: act, color: '#C00000' },
-    { label: 'Piso Costo', val: base, color: '#2B5EA7' },
+    { label: 'Base', val: base, color: '#2B5EA7' },
     { label: 'SAE Sugerido', val: sae, color: '#1E7145' }
   ];
 
@@ -856,32 +938,25 @@ function drawBarrasSim(act, base, sae) {
 
 // ── Multas calc ────────────────────────────────────────────
 function calcMultas() {
-  const keys=Object.keys(CFG.fines);
   let total=0;
-  keys.forEach(k=>{
-    const qty=parseInt($(`dj-${k}`).value)||0;
-    const sub=qty*CFG.fines[k];
+  Object.keys(CFG.fines).forEach(k=>{
+    const q=Math.max(0,parseInt($(`dj-${k}`).value)||0), sub=q*multa(k);
     total+=sub;
-    $(`sub-${k}`).textContent=qty>0?pesos(sub):'—';
+    $(`sub-${k}`).textContent=q>0?pesos(sub):'—';
   });
   show($('multa-result'),total>0);
+  const ha=parseFloat($('hon-actual').value)||0;
+  show($('ratio-row'),ha>0); show($('sem-multa'),ha>0);
   if(total>0){
     $('total-multas-val').textContent=pesos(total);
-    const ha=parseFloat($('hon-actual').value)||0;
-    const showRatio=ha>0;
-    show($('ratio-row'),showRatio);
-    if(showRatio){
-      const r=total/ha;
-      $('ratio-val').textContent=r.toFixed(1)+'x';
-      $('meses-val').textContent=r.toFixed(1)+' meses';
-      const [em,et,ebg,efc]=r<=2
-        ?['🟢','Exposición Moderada (≤2x honorarios)','var(--brand-accent-bg)','var(--brand-accent)']
-        :r<=5
-        ?['🟡','Exposición Elevada (2x a 5x honorarios)','var(--brand-warning-bg)','var(--brand-warning)']
-        :r<=10
-        ?['🔴','Exposición Crítica (5x a 10x honorarios)','var(--brand-danger-bg)','var(--brand-danger)']
-        :['🚨','Exposición Extrema (>10x honorarios) — Cobertura indefendible','var(--brand-danger-bg)','#7B0000'];
-      const sm=$('sem-multa'); sm.textContent=em+' '+et; sm.style.background=ebg; sm.style.color=efc;
+    if(ha>0){
+      const r=total/ha, f=r.toFixed(1).replace('.',',');
+      $('ratio-val').textContent=f+'x';
+      $('meses-val').textContent=f+' meses';
+      const [t,bg,c]=r<=2?['🟢 Exposición moderada (hasta 2 honorarios)','var(--brand-accent-bg)','var(--brand-accent)']
+        :r<=5?['🟡 Exposición elevada (2 a 5 honorarios)','var(--brand-warning-bg)','var(--brand-warning)']
+        :['🔴 Exposición crítica (más de 5 honorarios)','var(--brand-danger-bg)','var(--brand-danger)'];
+      const e=$('sem-multa'); e.textContent=t; e.style.background=bg; e.style.color=c;
     }
   }
 }
@@ -894,10 +969,10 @@ function buildCartera() {
     const tr=document.createElement('tr');
     tr.innerHTML=`
       <td><input type="text" id="cn-${i}" placeholder="Cliente ${i+1}" style="width:110px;font-size:12px" oninput="calcCartera()"/></td>
-      <td><input type="number" id="cu-${i}" value="2.57" style="width:60px;font-size:12px;text-align:center" oninput="calcCartera()"/></td>
-      <td><select id="cv-${i}" style="font-size:12px" onchange="calcCartera()">${Object.keys(COEF.vol).map(o=>`<option>${o}</option>`).join('')}</select></td>
+      <td><input type="number" id="cu-${i}" value="" placeholder="3,75" step="0.01" style="width:70px;font-size:12px;text-align:center" oninput="calcCartera()"/></td>
+      <td><select id="cv-${i}" style="font-size:12px" onchange="calcCartera()">${Object.keys(COEF.vol).map(o=>`<option value="${o}">${o} (+${Math.round((COEF.vol[o]-1)*100)}%)</option>`).join('')}</select></td>
       <td><select id="cc-${i}" style="font-size:12px" onchange="calcCartera()">${Object.keys(COEF.comp).map(o=>`<option>${o}</option>`).join('')}</select></td>
-      <td><select id="cr-${i}" style="font-size:12px" onchange="calcCartera()">${Object.keys(COEF.riesg).map(o=>`<option${o==='Medio'?' selected':''}>${o}</option>`).join('')}</select></td>
+      <td><select id="cr-${i}" style="font-size:12px" onchange="calcCartera()">${Object.keys(COEF.riesg).map(o=>`<option${o==='Bajo'?' selected':''}>${o}</option>`).join('')}</select></td>
       <td><select id="cu2-${i}" style="font-size:12px" onchange="calcCartera()">${Object.keys(COEF.urg).map(o=>`<option>${o}</option>`).join('')}</select></td>
       <td style="font-weight:600;color:var(--brand-accent);white-space:nowrap" id="chsae-${i}">$0</td>
       <td><input type="number" id="cha-${i}" value="0" style="width:95px;font-size:12px" oninput="calcCartera()"/></td>
@@ -912,11 +987,11 @@ function calcCartera() {
   for(let i=0;i<10;i++){
     const ups=parseFloat($(`cu-${i}`).value)||0;
     const vol=$(`cv-${i}`).value, comp=$(`cc-${i}`).value, riesg=$(`cr-${i}`).value, urg=$(`cu2-${i}`).value;
-    const honSAE=ups*CFG.ups*COEF.vol[vol]*COEF.comp[comp]*COEF.riesg[riesg]*COEF.urg[urg];
+    const honSAE=redondear(ups*CFG.ups*multiplicador(COEF.vol[vol]-1,comp,riesg,urg).m);
     const ha=parseFloat($(`cha-${i}`).value)||0;
     totSAE+=honSAE; totAct+=ha;
     $(`chsae-${i}`).textContent=pesos(honSAE);
-    if(ha>0){
+    if(ha>0&&honSAE>0){
       const diff=honSAE-ha, equil=ha/honSAE;
       $(`chbr-${i}`).textContent=pesos(Math.abs(diff));
       $(`chbr-${i}`).style.color=diff>0?'var(--brand-danger)':'var(--brand-accent)';
@@ -955,10 +1030,12 @@ function calcCostos() {
   const eqCont=$('equilibrio-rows');
   eqCont.innerHTML='';
   [
-    {tipo:'Clientes Recurrentes Pyme (Gestión Integral)', ups: 8.0, nota:'IVA + IIBB + 1 a 3 Empleados ($280.000) + Ganancias PH seguimiento mensual ($40.000)'},
-    {tipo:'Clientes Asesoría Anual con Balance', ups: 10.33, nota:'IVA + IIBB + 1 a 3 Empleados ($280.000) + Balance Pyme + IG + IBPAP Mensual ($133.145)'},
-    {tipo:'Clientes Monotributo', ups: 1.0, nota:'Servicio base equivalente a 1 UPS ($40.000)'}
-  ].forEach(({tipo, ups, nota})=>{
+    ['Clientes Pyme (gestión integral)',['IVA + IIBB + 1 a 3 Empleados','Ganancias PH seguimiento Mensual']],
+    ['Clientes con balance anual',['IVA + IIBB + 1 a 3 Empleados','Balance Pyme + IG + IBPAP Mensual']],
+    ['Clientes monotributo comercio',['Monotributo Comercio (Gestión Integral)']]
+  ].forEach(([tipo,items])=>{
+    const ups=items.reduce((t,n)=>t+SVCS.find(s=>s.n===n).u,0);
+    const nota=items.map(n=>n+' '+pesos(SVCS.find(s=>s.n===n).u*CFG.ups)).join(' + ');
     const conMargen = ups * CFG.ups;
     const clientes = total > 0 && conMargen > 0 ? Math.ceil(total / conMargen) : '—';
     const div = document.createElement('div');
@@ -1008,30 +1085,85 @@ function drawDonaCostos(subA, subB, subC) {
 }
 
 // ── Comparativa ────────────────────────────────────────────
+const U=n=>SVCS.find(s=>s.n===n).u;
+function filasCmp(){
+  const f=(n,s,k)=>({n,u:[].concat(s).reduce((t,x)=>t+U(x),0),ref:refDe(k)});
+  return [
+    f('Monotributo mensual (servicios)','Monotributo Servicios (Gestión Integral)','mono'),
+    f('Monotributo mensual (comercio)','Monotributo Comercio (Gestión Integral)','mono'),
+    f('IVA + IIBB local','IVA + IIBB Local Básico','ivaiibb'),
+    f('IVA + Conv. Multilateral ≤2 juris.',['IVA solo (DDJJ Mensual)','IIBB Conv. Multilateral ≤2 juris.'],'ivacm'),
+    f('IVA + Conv. Multilateral 3-5 juris.',['IVA solo (DDJJ Mensual)','IIBB Conv. Multilateral 3-5 juris.'],'ivacm'),
+    f('IVA + Conv. Multilateral complejo',['IVA solo (DDJJ Mensual)','IIBB Conv. Multilateral Complejo'],'ivacm'),
+    f('IVA + IIBB + sueldos (hasta 3 empl.)','IVA + IIBB + 1 a 3 Empleados','integrado'),
+    f('Liquidación de sueldos (5 empl.)','Liquidación ≤5 empleados','sueldo5'),
+    f('Ganancias PH (anual)','Ganancias Persona Humana','gph'),
+    f('Bienes Personales (anual)','Bienes Personales','bp'),
+    f('Ganancias PJ (anual)','Ganancias Persona Jurídica','gpj'),
+    f('Balance + DDJJ (anual)','Balance Pyme + IG + IBPAP','balanceDdjj'),
+    f('Certificación de ingresos','Certificación de Ingresos MT','certif'),
+    f('Manifestación de bienes','Manifestación de Bienes','manif'),
+    f('Recategorización monotributo','Recategorización Monotributo','recat'),
+    f('Plan de pagos / Moratoria','Plan de Pagos / Moratoria / Acompañamiento','plan'),
+    f('Constitución de sociedad','Constitución E-SAS / Estructura','sociedad'),
+    f('Consulta (1 hora)','Consulta Monotributo / Orientación','hora'),
+  ];
+}
+function diagnostico(base,ref){
+  if(base<ref[0]) return '🔴 Debajo del mínimo';
+  if(ref[2]&&base>ref[2]) return '🟡 Sobre la banda CPCE';
+  return ref[2]?'🟢 Dentro de la banda':'🟢 Sobre el mínimo';
+}
 function buildCmpTable() {
-  const tbody=$('cmp-body');
-  tbody.innerHTML='';
-  CPCE.forEach((row)=>{
-    const saeLow=row.u*CFG.ups, saeMed=saeLow*COEF.riesg.Medio, saeHigh=saeLow*COEF.riesg.Crítico;
-    const ratio=row.b>0?saeMed/row.b:null;
-    
-    const diag=!ratio?'—':ratio<1.0
-      ?'🔴 Sub-remunerado (< 100% CPCE)'
-      :ratio<=1.3
-      ?'🟡 Piso Ético (100% - 130% CPCE)'
-      :'🟢 Asesoría de Valor (> 130% CPCE)';
-      
-    const tr=document.createElement('tr');
-    tr.innerHTML=`
-      <td style="font-weight:500">${row.n}</td>
-      <td style="text-align:right;color:var(--brand-accent);font-weight:600">${pesos(saeLow)}</td>
-      <td style="text-align:right;color:var(--brand-accent);font-weight:600">${pesos(saeMed)}</td>
-      <td style="text-align:right;color:var(--brand-accent);font-weight:600">${pesos(saeHigh)}</td>
-      <td style="text-align:right;color:var(--brand-blue);font-weight:600">${row.b?pesos(row.b):'—'}</td>
-      <td style="text-align:right;color:var(--brand-blue);font-weight:600">${row.m?pesos(row.m):'—'}</td>
-      <td style="font-size:11px;font-weight:600">${diag}</td>`;
-    tbody.appendChild(tr);
-  });
+  const c=v=>`<td style="text-align:right;color:var(--brand-blue);white-space:nowrap">${v?pesos(v):'—'}</td>`;
+  $('cmp-body').innerHTML=filasCmp().map(r=>{const b=r.u*CFG.ups;return `<tr><td style="font-weight:500">${r.n}</td>
+    <td style="text-align:right;color:var(--brand-accent);font-weight:600;white-space:nowrap">${pesos(b)}</td>${r.ref.map(c).join('')}
+    <td style="text-align:right">${Math.round(b/r.ref[0]*100)}%</td><td style="font-weight:600">${diagnostico(b,r.ref)}</td></tr>`;}).join('');
+}
+
+// ── Criterio común (se arma desde las mismas constantes que el cálculo) ──
+function buildCriterio(){
+  const pct=(k,n)=>k==='vol'?RANGO_VOL[n]:`+${Math.round((COEF[k][n]-1)*100)}%`;
+  const filas=Object.keys(FACT).map(k=>{
+    const N=Object.keys(COEF[k]);
+    return N.map((n,i)=>{
+      let q=i?FACT[k].q.filter(x=>x.n===i).map(x=>x.t):['Ninguna de las condiciones siguientes'];
+      if(k==='vol') q=[COEF_DESCS.vol[n]];
+      if(k==='comp'&&i===2) q=[...q,'O tres o más condiciones del nivel anterior'];
+      return `<tr>${i?'':`<td rowspan="${N.length}"><strong>${FACT[k].t.slice(3)}</strong></td>`}<td>${n}</td><td>${pct(k,n)}</td><td>${q.map(x=>x.replace(/\.$/,'')).join('.<br>')}.</td></tr>`;
+    }).join('');}).join('');
+  $('crit-body').innerHTML=`<div class="sec-hdr" style="background:var(--brand-dark)">Criterio común para presupuestar</div>
+  <p>Es una referencia orientativa para que estudios distintos partan del mismo razonamiento. No es una tarifa obligatoria: cada profesional acuerda libremente sus honorarios con el cliente.</p>
+  <h3>Cómo se llega al número</h3>
+  <ol><li>Elegí los servicios. Cada uno tiene una base en UPS (hoy ${pesos(CFG.ups)}). La UPS es una unidad interna, no la publica el CPCE.</li>
+  <li>Marcá los hechos comprobables del cliente. El nivel de cada factor sale solo.</li>
+  <li>Los recargos se suman, no se multiplican entre sí. El total nunca supera ${x2(CFG.tope)} la base.</li>
+  <li>El recargo por volumen sube de a poco: no hay recargo hasta ${CURVA_VOL[0][0]} SMVM de facturación mensual, es de 35% en ${CURVA_VOL[1][0]} SMVM y llega a 80% en ${CURVA_VOL[2][0]}. Cada sucursal adicional equivale a 20%. Se toma el mayor de los dos, no la suma.</li>
+  <li>Los comprobantes se cobran por el tiempo que llevan, como un renglón aparte y sin recargos. Se calculan ${CFG.cb.man} por hora en papel y ${CFG.cb.elec} por hora electrónicos. El abono incluye ${CFG.cb.incl} horas; las demás se cobran a ${pesos(CFG.cpce.modulo[0])}, el valor módulo del CPCE. Así un comercio con muchas facturas chicas paga el trabajo que da, sin pasar a "Grande".</li>
+  <li>Si un servicio queda por debajo del mínimo del CPCE Mendoza, se lleva a ese mínimo.</li>
+  <li>Podés negociar hasta un ${CFG.margen}% para arriba o para abajo, sin bajar del mínimo. Si te apartás más, dejá anotado el motivo.</li></ol>
+  <h3>Qué define cada nivel</h3>
+  <div style="overflow-x:auto"><table><thead><tr><th>Factor</th><th>Nivel</th><th>Recargo</th><th>Cuándo corresponde</th></tr></thead><tbody>${filas}</tbody></table></div>
+  <h3>Cómo se cuentan la facturación y los comprobantes</h3>
+  <ul><li>La facturación es el promedio mensual de los últimos 12 meses, sin IVA. En monotributo es el total facturado.</li>
+  <li>Se suman los comprobantes de ventas y de compras de un mes habitual.</li>
+  <li>Son electrónicos los que se pueden descargar de ARCA, aunque el estudio los cargue a mano.</li>
+  <li>Los tickets de controlador fiscal no se cuentan uno por uno: cada cierre diario Z cuenta como un comprobante en papel.</li></ul>
+  <h3>Reglas para no cobrar dos veces lo mismo</h3>
+  <ul><li>Los empleados y el Convenio Multilateral se cotizan como servicio, no como complejidad.</li>
+  <li>El Convenio Multilateral se combina con "IVA solo", porque ya incluye Ingresos Brutos.</li>
+  <li>IVA solo y Convenio se cotizan por separado porque así surgió de una reunión con colegas. El CPCE los publica juntos: el total se apoya en su tabla, pero cómo se reparte entre los dos es una estimación.</li>
+  <li>Inspecciones, moratorias y requerimientos se cotizan aparte del abono.</li>
+  <li>Lo mensual, lo anual y lo que se hace una sola vez se informan por separado.</li></ul>
+  <h3>Multas de ARCA</h3>
+  <p>Sirven para mostrarle al cliente qué riesgo se previene. No modifican el honorario.</p>
+  <ul><li>Los importes son los mínimos de la Ley 27.799, vigentes desde el 2 de enero de 2026.</li>
+  <li>Desde el 9 de octubre de 2026, la Ley 27.826 las baja un 25% para MiPyMEs, personas humanas, sucesiones indivisas y entidades sin fines de lucro que no sean Grandes Contribuyentes Nacionales.</li>
+  <li>La multa del art. 38 baja a la mitad si se presenta la declaración y se paga dentro de los 15 días de notificada.</li>
+  <li>El régimen especial del 50% (RG ARCA 5927/2026) era para infracciones anteriores al 9 de octubre de 2026 y exigía cumplir hasta el 18 de diciembre. No se usa para presupuestar.</li>
+  <li>Desde el 1 de enero de 2027 los importes se actualizan cada año por UVA. El porcentaje se carga en Admin.</li></ul>
+  <h3>Cuándo se actualiza</h3>
+  <p>Cuando el CPCE publica una tabla nueva, la UPS se ajusta en la misma proporción. Valores cargados: tabla CPCE de ${nomVig(CFG.vig)} y SMVM de ${pesos(smvm())}. El simulador avisa cuando encuentra una tabla nueva y la podés aplicar con un botón.</p>`;
 }
 
 // ── Admin ──────────────────────────────────────────────────
@@ -1039,29 +1171,133 @@ function tryLogin(){
   if($('pwd-input').value==='CPCE2026ZE'){
     $('admin-login').classList.add('hidden');
     $('admin-panel').classList.remove('hidden');
-    $('a-ups').value=CFG.ups; $('a-smvm').value=CFG.smvm;
-    $('a-m1').value=CFG.fines.m1; $('a-m2').value=CFG.fines.m2;
-    $('a-m3').value=CFG.fines.m3; $('a-m6').value=CFG.fines.m6; $('a-m4').value=CFG.fines.m4;
-    $('a-m5').value=CFG.fines.m5;
+    llenarAdmin();
   } else {
     $('pwd-err').classList.remove('hidden');
   }
 }
 
-function adminSave(){
-  CFG.ups=parseFloat($('a-ups').value)||40000;
-  CFG.smvm=parseFloat($('a-smvm').value)||376600;
-  CFG.fines.m1=parseFloat($('a-m1').value)||220000;
-  CFG.fines.m2=parseFloat($('a-m2').value)||440000;
-  CFG.fines.m3=parseFloat($('a-m3').value)||5000000;
-  CFG.fines.m6=parseFloat($('a-m6').value)||10000000;
-  CFG.fines.m4=parseFloat($('a-m4').value)||150000;
-  CFG.fines.m5=parseFloat($('a-m5').value)||500000;
+const CAMPOS={ups:'a-ups',tope:'a-tope',margen:'a-margen',uva:'a-uva'};
+function llenarAdmin(){
+  Object.keys(CAMPOS).forEach(k=>{$(CAMPOS[k]).value=CFG[k];});
+  $('a-smvm').value=CFG.smvm||''; $('a-smvm').placeholder=`Automático: ${smvm()}`;
+  Object.keys(CB_DEF).forEach(k=>{$('a-cb-'+k).value=CFG.cb[k];});
+  Object.keys(CFG.fines).forEach(k=>{$('a-'+k).value=CFG.fines[k];});
+}
+// Devuelve una configuración válida; lo que falta o no sirve queda en el valor por defecto
+function validarCfg(c){
+  const num=(v,def,min,max)=>{v=typeof v==='number'?v:NaN;return isFinite(v)&&v>=min&&v<=max?v:def;};
+  const f=c.fines||{}, fines={};
+  Object.keys(FINES_DEF).forEach(k=>{fines[k]=num(f[k],FINES_DEF[k],0,1e12);});
+  const cb={}, b=c.cb||{}; Object.keys(CB_DEF).forEach(k=>{cb[k]=num(b[k],CB_DEF[k],k==='incl'?0:1,1e5);});
+  const T=tablaValida(c.cpce)&&/^20\d\d-(0[1-9]|1[0-2])$/.test(c.vig);
+  return {cb,vig:T?c.vig:VIG_DEF,cpce:T?c.cpce:CPCE_DEF,ups:num(c.ups,UPS_DEF,1,1e9),smvm:num(c.smvm,0,0,1e9),tope:num(c.tope,2.5,1,10),margen:num(c.margen,10,0,50),uva:num(c.uva,0,0,1000),fines};
+}
+function aplicarCfg(){
   $('hdr-ups').textContent=pesos(CFG.ups);
-  Object.keys(CFG.fines).forEach(k=>{ const el=$(`base-${k}`); if(el) el.textContent=pesos(CFG.fines[k])+' c/u'; });
-  buildCmpTable();
-  try { localStorage.setItem('sae_cfg', JSON.stringify(CFG)); } catch(e){}
+  $('hdr-vig').textContent='valores de '+nomVig(CFG.vig);
+  document.querySelectorAll('.vig').forEach(e=>{e.textContent=nomVig(CFG.vig);});
+  buildCmpTable(); buildCriterio(); refrescarMultas(); calcCartera(); calcCostos();
+}
+function guardarCfg(){ try{localStorage.setItem('sae_cfg_v17',JSON.stringify(CFG));}catch(e){} }
+function adminSave(){
+  const c={fines:{},cb:{},cpce:CFG.cpce,vig:CFG.vig,smvm:parseFloat($('a-smvm').value)||0};
+  Object.keys(CB_DEF).forEach(k=>{c.cb[k]=parseFloat($('a-cb-'+k).value);});
+  Object.keys(CAMPOS).forEach(k=>{c[k]=parseFloat($(CAMPOS[k]).value);});
+  Object.keys(CFG.fines).forEach(k=>{c.fines[k]=parseFloat($('a-'+k).value);});
+  CFG=validarCfg(c);
+  llenarAdmin(); aplicarCfg(); guardarCfg();
   const ok=$('save-ok'); ok.classList.remove('hidden'); setTimeout(()=>ok.classList.add('hidden'),2500);
+}
+function exportar(){
+  const b=new Blob([JSON.stringify({app:'SAE',version:17,vigencia:CFG.vig,cfg:CFG},null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='sae-configuracion.json'; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+function importar(inp){
+  const f=inp.files[0]; if(!f) return;
+  f.text().then(t=>{
+    const d=JSON.parse(t);
+    if(d.app!=='SAE'||!d.cfg) throw 0;
+    CFG=validarCfg(d.cfg); llenarAdmin(); aplicarCfg(); guardarCfg();
+    $('imp-msg').textContent=`Configuración importada (tabla de ${nomVig(CFG.vig)}).`;
+  }).catch(()=>{$('imp-msg').textContent='El archivo no es una configuración del simulador.';});
+  inp.value='';
+}
+
+
+// ── Tabla CPCE: buscar, leer y aplicar ─────────────────────
+const HOJA='https://docs.google.com/spreadsheets/d/1N-wIRnP3pncFhMqC-BR5Sjwsuu2fLeFNnWoAdEFxETg/', GID='338595837';
+const ITEMS={hora:/^1-/,modulo:/^2-/,tramite:/^3\.2-/,enlazados:/^3\.3-/,ivaiibb:/^4\.1-/,ivacm:/^4\.3-/,mono:/^4\.4-/,recat:/^4\.5-/,
+  plan:/^4\.8-/,sueldo:/^por empleado/i,sueldoAd:/^m[aá]s de 3 empleados/i,sueldoFin:/^5\.2-/,integrado:/^5\.6-/,certif:/^6\.1-/,manif:/^6\.3-/,
+  balance:/^6\.4-/,gpj:/^7\.1-/,gph:/^7\.2-/,bp:/^7\.3-/};
+const UNICOS=['tramite','enlazados','recat','sueldoFin','certif','manif','balance'];   // sin valor medio ni alto
+function tablaValida(t){
+  return !!t&&typeof t==='object'&&Object.keys(CPCE_DEF).every(k=>{
+    const v=t[k]; if(!Array.isArray(v)||v.length!==3) return false;
+    const ok=x=>typeof x==='number'&&isFinite(x)&&x>0&&x<1e10;
+    return UNICOS.includes(k)?ok(v[0])&&v[1]===null&&v[2]===null:v.every(ok)&&v[0]<=v[1]&&v[1]<=v[2];
+  });
+}
+const aNumero=v=>typeof v==='number'?v:parseFloat(String(v??'').replace(/[^\d.,-]/g,'').replace(/\./g,'').replace(',','.'))||0;
+function leerVigencia(filas){
+  const M=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  for(const f of filas.slice(0,5)) for(const c of f){
+    if(typeof c==='number'&&c>45000&&c<70000) return new Date((c-25569)*864e5).toISOString().slice(0,7);
+    const m=/^\s*([a-z]{3})[a-z]*[-\s/]+(?:de\s+)?(?:20)?(\d\d)\s*$/i.exec(String(c??''));
+    if(m&&M.includes(m[1].toLowerCase())) return `20${m[2]}-${String(M.indexOf(m[1].toLowerCase())+1).padStart(2,'0')}`;
+  }
+  return null;
+}
+// Columnas desde la descripción: 1 a 4 base 2022, 6 valor fijo, 7 a 9 baja, media y alta vigentes
+function leerTabla(filas){
+  const t={};
+  filas.forEach(f=>{
+    const i=f.findIndex(c=>typeof c==='string'&&c.trim()); if(i<0) return;
+    const txt=f[i].trim(), k=Object.keys(ITEMS).find(x=>!t[x]&&ITEMS[x].test(txt)); if(!k) return;
+    t[k]=UNICOS.includes(k)?[aNumero(f[i+6]),null,null]:[7,8,9].map(j=>aNumero(f[i+j]));
+  });
+  const vig=leerVigencia(filas);
+  if(!vig||!tablaValida(t)) return null;
+  // Una suba o baja fuera de rango indica que cambió el formato de la planilla
+  const r=t.hora[0]/CFG.cpce.hora[0];
+  if(r<0.5||r>3||Object.keys(t).some(k=>{const x=t[k][0]/CFG.cpce[k][0]/r;return x<0.4||x>2.5;})) return null;
+  return {vig,cpce:t};
+}
+let NUEVA=null;
+function mostrarNueva(n,msj){
+  NUEVA=n;
+  const viejo=(d=>d>=4)((y=>y[0]*12+ +y[1])(mesHoy().split('-'))-(y=>y[0]*12+ +y[1])(CFG.vig.split('-')));
+  show($('banner'),!!n||viejo);
+  show($('banner-btn'),!!n);
+  $('banner-txt').textContent=n?`Hay una tabla nueva del CPCE Mendoza: ${nomVig(n.vig)}. La hora mínima pasa de ${pesos(CFG.cpce.hora[0])} a ${pesos(n.cpce.hora[0])}.`
+    :viejo?`La tabla cargada es de ${nomVig(CFG.vig)}. Puede haber una más nueva: buscala en Admin.`:'';
+  if(msj) $('tabla-msg').textContent=msj;
+}
+function evaluar(filas,manual){
+  const n=leerTabla(filas);
+  if(!n) return mostrarNueva(null,manual?'No pude leer la tabla. Puede haber cambiado el formato: no se modificó nada.':'');
+  if(n.vig<CFG.vig||(n.vig===CFG.vig&&JSON.stringify(n.cpce)===JSON.stringify(Object.fromEntries(Object.keys(n.cpce).map(k=>[k,CFG.cpce[k]]))))) return mostrarNueva(null,manual?`Ya tenés la última tabla (${nomVig(CFG.vig)}).`:'');
+  mostrarNueva(n,`Tabla de ${nomVig(n.vig)} encontrada. Aplicala con el botón de arriba.`);
+}
+// Consulta la planilla pública del CPCE. No envía ningún dato del simulador.
+function buscarTabla(manual){
+  if(manual) $('tabla-msg').textContent='Buscando...';
+  const s=document.createElement('script'); let fin=false;
+  const cerrar=()=>{fin=true;s.remove();};
+  const falla=()=>{if(!fin){cerrar();mostrarNueva(null,manual?'No pude abrir la planilla del CPCE. Copiá la tabla y pegala abajo.':'');}};
+  window.saeTabla=d=>{if(fin)return;cerrar();try{evaluar(d.table.rows.map(r=>r.c.map(c=>c?c.v:null)),manual);}catch(e){mostrarNueva(null,manual?'No pude leer la tabla. No se modificó nada.':'');}};
+  s.onerror=falla; setTimeout(falla,10000);
+  s.src=HOJA+'gviz/tq?tqx=out:json;responseHandler:saeTabla&headers=0&gid='+GID;
+  document.head.appendChild(s);
+}
+function pegarTabla(){ evaluar($('tabla-pegar').value.split(/\r?\n/).map(l=>l.split('\t')),true); }
+function aplicarTabla(){
+  if(!NUEVA) return;
+  const r=NUEVA.cpce.hora[0]/CFG.cpce.hora[0];
+  CFG.ups=Math.round(CFG.ups*r/50)*50; CFG.cpce=NUEVA.cpce; CFG.vig=NUEVA.vig;
+  aplicarCfg(); llenarAdmin(); guardarCfg();
+  mostrarNueva(null,`Listo: tabla de ${nomVig(CFG.vig)} aplicada. La UPS pasó a ${pesos(CFG.ups)}.`);
 }
 
 function adminSaveAndReturn(){
@@ -1081,32 +1317,17 @@ function adminLogout(){
   $('pwd-input').value='';
 }
 
-// ── Load stored config ────────────────────────────────────
-function loadConfig(){
-  try {
-    const s=localStorage.getItem('sae_cfg');
-    if(s){ const c=JSON.parse(s);
-      CFG.ups=c.ups||40000;
-      CFG.smvm=c.smvm||376600;
-      CFG.fines=Object.assign({m1:220000,m2:440000,m3:5000000,m6:10000000,m4:150000,m5:500000}, c.fines||{});
-      $('hdr-ups').textContent=pesos(CFG.ups);
-    }
-  } catch(e){}
-}
-
 // ── Init ──────────────────────────────────────────────────
+// La clave cambia con la versión para no arrastrar valores viejos guardados por la v16
+try{ const g=localStorage.getItem('sae_cfg_v17'); if(g) CFG=validarCfg(JSON.parse(g)); }catch(e){}
 buildSvcRows();
+buildFactores();
 buildProtoCards();
-buildBtnGroup('grp-vol','vol',()=>selVol,v=>{selVol=v});
-buildBtnGroup('grp-comp','comp',()=>selComp,v=>{selComp=v});
-buildBtnGroup('grp-riesg','riesg',()=>selRiesg,v=>{selRiesg=v});
-buildBtnGroup('grp-urg','urg',()=>selUrg,v=>{selUrg=v});
 buildMultaRows();
 buildCartera();
-buildCmpTable();
-updateCoefLabels();
-calcCostos();
-loadConfig();
+aplicarCfg();
+mostrarNueva(null,'');
+buscarTabla(false);
 </script>
 </body>
 </html>
