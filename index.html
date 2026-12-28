@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SAE — Simulador de Honorarios Contables · Zona Este Mendoza 2026 v17</title>
+<title>SAE — Simulador de Honorarios Contables · Zona Este Mendoza 2026 v17.1</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -222,6 +222,7 @@ tr:nth-child(even) td{background:var(--surface-1)}
 
 <div class="card">
   <div class="sec-hdr" style="background:#7B0000">④ Análisis de exposición a multas y transferencia de riesgo (Ley 11.683, con Leyes 27.799 y 27.826)</div>
+  <label style="display:block;font-size:12px;margin-bottom:6px">Año en que se pagaría la multa <select id="multa-anio" onchange="refrescarMultas()" style="width:auto;margin-left:6px"></select></label>
   <label class="chk"><input type="checkbox" id="red25" checked onchange="refrescarMultas()"> Cliente alcanzado por la reducción del 25% de la Ley 27.826 (MiPyME, persona humana, sucesión indivisa o entidad sin fines de lucro, que no sea Gran Contribuyente Nacional)</label>
   <label class="chk"><input type="checkbox" id="red50" onchange="refrescarMultas()"> Presenta y paga dentro de los 15 días de notificado: la multa del art. 38 baja a la mitad</label>
   <div style="font-size:12px;color:var(--text-secondary);margin-bottom:12px;line-height:1.4">
@@ -240,7 +241,7 @@ tr:nth-child(even) td{background:var(--surface-1)}
     </div>
     <div class="alarm-box" id="sem-multa"></div>
   </div>
-  <div style="margin-top:10px;font-size:10px;color:var(--text-muted);font-style:italic">Valores mínimos de la Ley 11.683 según Ley 27.799, vigentes desde el 02/01/2026. Desde el 01/01/2027 se actualizan por UVA: cargá el porcentaje en Admin cuando se publique.</div>
+  <div style="margin-top:10px;font-size:10px;color:var(--text-muted);font-style:italic"><span id="multa-nota"></span></div>
 </div>
 </div><!-- /tab-sim -->
 
@@ -506,8 +507,7 @@ tr:nth-child(even) td{background:var(--surface-1)}
         <span class="lbl">Art. 38 — DDJJ Informativa Persona Jurídica ($)</span><input type="number" id="a-m6" style="margin-bottom:8px"/>
         <span class="lbl">Art. 39 — Deberes Formales ($)</span><input type="number" id="a-m4" style="margin-bottom:8px"/>
         <span class="lbl">Art. 39 — Requerimientos Formales ($)</span><input type="number" id="a-m5" style="margin-bottom:8px"/>
-        <span class="lbl">Actualización por UVA de las multas (%)</span><input type="number" id="a-uva" min="0" step="0.1"/>
-        <div style="font-size:11px;color:var(--text-secondary);margin-top:4px">Dejalo en 0 hasta que se publiquen los importes de 2027. Cargá las multas sin la reducción del 25%: se aplica sola en el simulador.</div>
+        <div style="font-size:11px;color:var(--text-secondary);margin-top:4px">Dejá los importes vacíos para usar los oficiales de cada año. Si cargás uno, ponelo sin la reducción del 25%: se aplica sola en el simulador.</div>
       </div>
     </div>
     <div class="row2" style="margin-top:18px">
@@ -651,8 +651,13 @@ const RANGO_VOL={Chico:'sin recargo',Mediano:'hasta +57%',Grande:'+58% a +80%'};
 const CB_DEF={man:60,elec:600,incl:2};   // por hora en papel | por hora electrónicos | horas ya incluidas en el abono
 const SVC_CB={n:'Procesamiento de comprobantes',p:'M'};
 
-const FINES_DEF={m1:220000,m2:440000,m3:5000000,m6:10000000,m4:150000,m5:500000};
-let CFG={ups:UPS_DEF,smvm:0,vig:VIG_DEF,cpce:CPCE_DEF,cb:{...CB_DEF},tope:2.5,margen:10,uva:0,fines:{...FINES_DEF}};
+// Multas formales de la Ley 11.683 por año, sin la reducción del 25%.
+const MULTAS={
+  2026:{m1:220000,m2:440000,m3:5000000,m6:10000000,m4:150000,m5:500000},                       // Ley 27.799
+  2027:{m1:291575.78,m2:583151.56,m3:6626722.26,m6:13253444.51,m4:198801.67,m5:662672.23}      // RG ARCA 5942/2026
+};
+const ANIOS=Object.keys(MULTAS);
+let CFG={ups:UPS_DEF,smvm:0,vig:VIG_DEF,cpce:CPCE_DEF,cb:{...CB_DEF},tope:2.5,margen:10,fines:{}};
 const sel={vol:null,comp:null,riesg:null,urg:null};   // null = según criterio; si no, ajuste manual
 let ULT=null;
 
@@ -821,8 +826,13 @@ function textoPerfil(R){
 
 // ── Multas ─────────────────────────────────────────────────
 // 25%: art. 49 bis (Ley 27.826). 50%: art. 38, solo si presenta y paga dentro de los 15 días de notificado.
-const multa=k=>CFG.fines[k]*(1+CFG.uva/100)*($('red25').checked?0.75:1)*($('red50').checked&&(k==='m1'||k==='m2')?0.5:1);
+// Se usa el importe del año en que se paga (art. 43, Ley 27.799). Un valor cargado en Admin reemplaza al automático.
+const anioHoy=()=>ANIOS.filter(a=>+a<=new Date().getFullYear()).pop()||ANIOS[0];
+const multaBase=k=>CFG.fines[k]||MULTAS[$('multa-anio').value][k];
+const multa=k=>multaBase(k)*($('red25').checked?0.75:1)*($('red50').checked&&(k==='m1'||k==='m2')?0.5:1);
 function buildMultaRows() {
+  $('multa-anio').innerHTML=ANIOS.map(a=>`<option>${a}</option>`).join('');
+  $('multa-anio').value=anioHoy();
   const L=[
     ['m1','Art. 38 — Omisión de DDJJ, persona humana'],
     ['m2','Art. 38 — Omisión de DDJJ, sociedad'],
@@ -837,7 +847,10 @@ function buildMultaRows() {
       <span id="sub-${k}" style="font-size:13px;font-weight:600;color:var(--brand-danger);text-align:right">—</span></div>`).join('');
 }
 function refrescarMultas(){
-  Object.keys(CFG.fines).forEach(k=>{$(`base-${k}`).textContent=pesos(multa(k))+' c/u';});
+  Object.keys(MULTAS[2026]).forEach(k=>{$(`base-${k}`).textContent=(k==='m3'||k==='m6'?'hasta ':'')+pesos(multa(k))+' c/u';});
+  $('multa-nota').textContent=($('multa-anio').value==='2026'?'Importes de 2026: Ley 27.799.':'Importes del 01/01/2027 al 31/12/2027: RG ARCA 5942/2026.')+
+    ' Se cancela al importe vigente el día del pago.'+(Object.values(CFG.fines).some(v=>v)?' Hay importes cargados a mano en Admin.':'')+
+    (new Date().getFullYear()>+ANIOS[ANIOS.length-1]?' ARCA actualiza las multas cada año: estos importes ya pueden haber cambiado.':'');
   calcSim();
 }
 
@@ -939,7 +952,7 @@ function drawBarrasSim(act, base, sae) {
 // ── Multas calc ────────────────────────────────────────────
 function calcMultas() {
   let total=0;
-  Object.keys(CFG.fines).forEach(k=>{
+  Object.keys(MULTAS[2026]).forEach(k=>{
     const q=Math.max(0,parseInt($(`dj-${k}`).value)||0), sub=q*multa(k);
     total+=sub;
     $(`sub-${k}`).textContent=q>0?pesos(sub):'—';
@@ -1157,11 +1170,12 @@ function buildCriterio(){
   <li>Lo mensual, lo anual y lo que se hace una sola vez se informan por separado.</li></ul>
   <h3>Multas de ARCA</h3>
   <p>Sirven para mostrarle al cliente qué riesgo se previene. No modifican el honorario.</p>
-  <ul><li>Los importes son los mínimos de la Ley 27.799, vigentes desde el 2 de enero de 2026.</li>
+  <ul><li>En 2026 rigen los importes de la Ley 27.799. Del 1 de enero al 31 de diciembre de 2027 rigen los de la RG ARCA 5942/2026, un 32,53% más altos. El simulador cambia solo según la fecha.</li>
+  <li>La infracción se configura con el importe vigente al vencimiento de la declaración, pero la multa se cancela al importe vigente el día del pago.</li>
+  <li>En deberes formales y requerimientos se muestra el mínimo. En declaraciones informativas, el máximo.</li>
   <li>Desde el 9 de octubre de 2026, la Ley 27.826 las baja un 25% para MiPyMEs, personas humanas, sucesiones indivisas y entidades sin fines de lucro que no sean Grandes Contribuyentes Nacionales.</li>
   <li>La multa del art. 38 baja a la mitad si se presenta la declaración y se paga dentro de los 15 días de notificada.</li>
-  <li>El régimen especial del 50% (RG ARCA 5927/2026) era para infracciones anteriores al 9 de octubre de 2026 y exigía cumplir hasta el 18 de diciembre. No se usa para presupuestar.</li>
-  <li>Desde el 1 de enero de 2027 los importes se actualizan cada año por UVA. El porcentaje se carga en Admin.</li></ul>
+  <li>El régimen especial del 50% (RG ARCA 5927/2026) era para infracciones anteriores al 9 de octubre de 2026 y exigía cumplir hasta el 18 de diciembre. No se usa para presupuestar.</li></ul>
   <h3>Cuándo se actualiza</h3>
   <p>Cuando el CPCE publica una tabla nueva, la UPS se ajusta en la misma proporción. Valores cargados: tabla CPCE de ${nomVig(CFG.vig)} y SMVM de ${pesos(smvm())}. El simulador avisa cuando encuentra una tabla nueva y la podés aplicar con un botón.</p>`;
 }
@@ -1177,21 +1191,22 @@ function tryLogin(){
   }
 }
 
-const CAMPOS={ups:'a-ups',tope:'a-tope',margen:'a-margen',uva:'a-uva'};
+const CAMPOS={ups:'a-ups',tope:'a-tope',margen:'a-margen'};
 function llenarAdmin(){
   Object.keys(CAMPOS).forEach(k=>{$(CAMPOS[k]).value=CFG[k];});
   $('a-smvm').value=CFG.smvm||''; $('a-smvm').placeholder=`Automático: ${smvm()}`;
   Object.keys(CB_DEF).forEach(k=>{$('a-cb-'+k).value=CFG.cb[k];});
-  Object.keys(CFG.fines).forEach(k=>{$('a-'+k).value=CFG.fines[k];});
+  Object.keys(MULTAS[2026]).forEach(k=>{$('a-'+k).value=CFG.fines[k]||'';$('a-'+k).placeholder='Automático: '+pesos(MULTAS[anioHoy()][k]);});
 }
 // Devuelve una configuración válida; lo que falta o no sirve queda en el valor por defecto
 function validarCfg(c){
   const num=(v,def,min,max)=>{v=typeof v==='number'?v:NaN;return isFinite(v)&&v>=min&&v<=max?v:def;};
   const f=c.fines||{}, fines={};
-  Object.keys(FINES_DEF).forEach(k=>{fines[k]=num(f[k],FINES_DEF[k],0,1e12);});
+  // 0 = automático. La versión anterior guardaba los importes de 2026 aunque nadie los hubiera cambiado
+  Object.keys(MULTAS[2026]).forEach(k=>{const v=num(f[k],0,0,1e12);fines[k]=v===MULTAS[2026][k]?0:v;});
   const cb={}, b=c.cb||{}; Object.keys(CB_DEF).forEach(k=>{cb[k]=num(b[k],CB_DEF[k],k==='incl'?0:1,1e5);});
   const T=tablaValida(c.cpce)&&/^20\d\d-(0[1-9]|1[0-2])$/.test(c.vig);
-  return {cb,vig:T?c.vig:VIG_DEF,cpce:T?c.cpce:CPCE_DEF,ups:num(c.ups,UPS_DEF,1,1e9),smvm:num(c.smvm,0,0,1e9),tope:num(c.tope,2.5,1,10),margen:num(c.margen,10,0,50),uva:num(c.uva,0,0,1000),fines};
+  return {cb,vig:T?c.vig:VIG_DEF,cpce:T?c.cpce:CPCE_DEF,ups:num(c.ups,UPS_DEF,1,1e9),smvm:num(c.smvm,0,0,1e9),tope:num(c.tope,2.5,1,10),margen:num(c.margen,10,0,50),fines};
 }
 function aplicarCfg(){
   $('hdr-ups').textContent=pesos(CFG.ups);
@@ -1204,7 +1219,7 @@ function adminSave(){
   const c={fines:{},cb:{},cpce:CFG.cpce,vig:CFG.vig,smvm:parseFloat($('a-smvm').value)||0};
   Object.keys(CB_DEF).forEach(k=>{c.cb[k]=parseFloat($('a-cb-'+k).value);});
   Object.keys(CAMPOS).forEach(k=>{c[k]=parseFloat($(CAMPOS[k]).value);});
-  Object.keys(CFG.fines).forEach(k=>{c.fines[k]=parseFloat($('a-'+k).value);});
+  Object.keys(MULTAS[2026]).forEach(k=>{c.fines[k]=parseFloat($('a-'+k).value);});
   CFG=validarCfg(c);
   llenarAdmin(); aplicarCfg(); guardarCfg();
   const ok=$('save-ok'); ok.classList.remove('hidden'); setTimeout(()=>ok.classList.add('hidden'),2500);

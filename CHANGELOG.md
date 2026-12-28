@@ -1,5 +1,11 @@
 # Cambios
 
+## v17.1 (28/12/2026)
+- Multas 2027 de la RG ARCA 5942/2026 (+32,53%). Los importes cambian solos el 01/01/2027 y se puede elegir el año en que se pagaría la multa.
+- Se quitó de Admin el porcentaje de UVA. Los importes vacíos usan el valor oficial de cada año.
+- En declaraciones informativas se aclara que el importe es un máximo.
+- El cálculo de honorarios no cambió.
+
 ## v17 (28/12/2026)
 **Valores**
 - Tabla CPCE Mendoza de diciembre 2026. SMVM de diciembre: $406.400.
